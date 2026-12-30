@@ -71,6 +71,27 @@ footer{background:#071f45;color:#cfe2f5;padding:70px 0 34px}footer h2{color:#fff
 .summary{background:#eef7ff;border-radius:16px;padding:18px;margin:20px 0;white-space:pre-wrap}
 .err{color:#c0392b;font-weight:700;font-size:14px;min-height:20px;margin-top:10px}
 .wa-float{position:fixed;right:20px;bottom:20px;z-index:60;width:60px;height:60px;border-radius:50%;background:#22b85c;color:#fff;display:flex;align-items:center;justify-content:center;font-size:28px;box-shadow:0 14px 32px rgba(0,0,0,.25)}
+#estDuration{display:block;color:#5b7694;font-weight:700;margin-top:2px}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.slot{border:1.5px solid #d7e6f5;background:#fff;border-radius:12px;padding:9px 6px;cursor:pointer;font:inherit;font-weight:800;color:#0a2a5e;line-height:1.25}
+.slot small{display:block;font-weight:600;color:#5b7694;font-size:11px;text-decoration:none}
+.slot:hover:not(:disabled){border-color:#0e7bd6;background:#f2f9ff}
+.slot.selected{background:#0e7bd6;border-color:#0e7bd6;color:#fff;box-shadow:0 8px 18px rgba(14,123,214,.3)}
+.slot.selected small{color:#dbeafe}
+.slot:disabled{background:#f1f5f9;color:#94a3b8;cursor:not-allowed;text-decoration:line-through}
+.date-wrap{display:flex;gap:8px;position:relative}.date-wrap input{flex:1;min-width:0}
+.cal-btn{flex:0 0 52px;border:1.5px solid #d7e6f5;border-radius:13px;background:#eef7ff;cursor:pointer;font-size:20px}
+.calendar{position:absolute;top:calc(100% + 8px);left:0;z-index:20;width:min(320px,86vw);background:#fff;border:1px solid #d7e6f5;border-radius:16px;box-shadow:0 22px 48px rgba(10,42,94,.22);padding:14px}
+.calendar[hidden]{display:none}.cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.cal-head b{color:#0a2a5e}.cal-head button{width:36px;height:36px;border-radius:50%;border:1px solid #d7e6f5;background:#fff;cursor:pointer;font-size:18px}
+.cal-head button:disabled{opacity:.35;cursor:not-allowed}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.cal-dow{font-size:11px;font-weight:800;color:#5b7694;padding:4px 0}
+.cal-day{border:0;background:transparent;border-radius:10px;padding:8px 0;cursor:pointer;font:inherit;font-weight:700;color:#16324f}
+.cal-day:hover:not(:disabled){background:#e7f4ff}.cal-day.selected{background:#0e7bd6;color:#fff}
+.cal-day:disabled{color:#c3d2e2;cursor:not-allowed;text-decoration:line-through}
+.hint{display:block;margin-top:6px;color:#64748b;font-size:13px}.req{color:#c0392b;font-weight:900}
+textarea{min-height:84px;resize:vertical}
 @media(max-width:960px){nav.main{display:none}.hero-grid,.panel{grid-template-columns:1fr}.cards{grid-template-columns:1fr 1fr}.steps{grid-template-columns:1fr 1fr}
 .estimate{grid-template-columns:1fr 1fr}.arrow{justify-self:end}}
 @media(max-width:600px){.nav{gap:12px}.logo span{display:none}.hero{padding:48px 0 96px}.hero-visual{min-height:300px}
@@ -104,7 +125,7 @@ footer{background:#071f45;color:#cfe2f5;padding:70px 0 34px}footer h2{color:#fff
 <div><label for="estService" data-i18n="service">Service</label><select id="estService"></select></div>
 <div><label for="estPlan" data-i18n="plan">Plan</label><select id="estPlan"></select></div>
 <div><label for="estOption" data-i18n="option">Option</label><select id="estOption"></select></div>
-<div class="est-cost"><small data-i18n="est_cost">Estimated cost</small><b id="estPrice">$51</b></div>
+<div class="est-cost"><small data-i18n="est_cost">Estimated cost</small><b id="estPrice">$51</b><small id="estDuration"></small></div>
 <button class="arrow" type="submit" aria-label="Book with this estimate">→</button>
 </form></div>
 
@@ -163,13 +184,15 @@ footer{background:#071f45;color:#cfe2f5;padding:70px 0 34px}footer h2{color:#fff
 <div><label for="bkService" data-i18n="service">Service</label><select id="bkService"></select></div>
 <div><label for="bkPlan" data-i18n="plan">Plan</label><select id="bkPlan"></select></div>
 <div class="full"><label for="bkOption" data-i18n="option">Option</label><select id="bkOption"></select></div>
-<div><label for="bkDate" data-i18n="date">Preferred date</label><input type="date" id="bkDate"></div>
-<div><label for="bkTime" data-i18n="time">Preferred time</label><select id="bkTime"><option value="">Select date first</option></select><small id="availNote" style="display:block;margin-top:6px;color:#64748b"></small></div>
+<div><label for="bkDate" data-i18n="date">Preferred date</label><div class="date-wrap"><input id="bkDate" inputmode="numeric" autocomplete="off" placeholder="dd/mm/yyyy" maxlength="10" aria-describedby="dateHint"><button type="button" class="cal-btn" id="calBtn" aria-label="Open calendar">📅</button><div class="calendar" id="calendar" hidden></div></div><small class="hint" id="dateHint">dd/mm/yyyy · Monday to Saturday · within 1 month</small></div>
+<div><label for="bkBuffer" data-i18n="buffer">Buffer time</label><select id="bkBuffer"><option value="0">0 mins</option><option value="30" selected>30 mins (default)</option><option value="60">60 mins</option></select><small class="hint" data-i18n="buffer_hint">Travel / turnaround time blocked around your booking.</small></div>
+<div class="full"><label data-i18n="time">Preferred time</label><input type="hidden" id="bkTime"><div class="slots" id="bkSlots" role="group" aria-label="Available time slots"></div><small class="hint" id="availNote">Select a date first.</small></div>
 <div><label for="bkName" data-i18n="name">Your name</label><input id="bkName" autocomplete="name"></div>
 <div><label for="bkMobile" data-i18n="mobile">Mobile number</label><input id="bkMobile" inputmode="tel" autocomplete="tel" placeholder="8-digit Singapore number"></div>
 <div class="full"><label for="bkAddress" data-i18n="address">Address</label><input id="bkAddress" autocomplete="street-address"></div>
 <div><label for="bkPostal" data-i18n="postal">Postal code</label><input id="bkPostal" inputmode="numeric" maxlength="6"></div>
-<div><label for="bkNotes" data-i18n="notes">Notes (optional)</label><input id="bkNotes"></div>
+<div></div>
+<div class="full"><label for="bkRemarks"><span data-i18n="remarks">Special Remarks</span> <span class="req" id="remarksReq" hidden>*</span></label><textarea id="bkRemarks" placeholder="Any special request, access instructions, pets, or areas to focus on…"></textarea><small class="hint" id="remarksHint">Optional — tell us anything we should know.</small></div>
 </div>
 <div class="summary" id="bkSummary"></div>
 <div class="err" id="bkErr"></div>
@@ -215,26 +238,94 @@ specialist:{name:"Specialist Cleaning",icon:"✨",cls:"v-spec",from:"By quotatio
  included:["Carpet and rug cleaning","Sofa and upholstery","Mattress cleaning"],excluded:["Final price confirmed after assessment"],
  plans:[{id:"quote",name:"By quotation",options:[["Carpet cleaning",null],["Sofa cleaning",null],["Mattress cleaning",null],["Other specialist cleaning",null]]}]}
 };
+var SPECIAL="special",SPECIAL_LABEL="Special / Outside Rate Card";
 var state={service:"home",plan:"regular",option:0};
 function $(id){return document.getElementById(id)}
 function money(v,suffix){if(v===null||v===undefined)return"By quotation";if(typeof v==="string")return v;return"$"+v.toLocaleString("en-SG")+(suffix||"")}
 function svc(){return DATA[state.service]}
 function plan(){var p=svc().plans.filter(function(x){return x.id===state.plan})[0];return p||svc().plans[0]}
-function opt(){return plan().options[state.option]||plan().options[0]}
+function isSpecial(){return state.option===SPECIAL}
+function opt(){return isSpecial()?[SPECIAL_LABEL,null]:(plan().options[state.option]||plan().options[0])}
+/* Duration from the rate-card option label. Ranges use the upper end so
+   availability is never under-blocked. No duration on the card -> null
+   (shown as "to be confirmed", slots checked as a 3-hour job). */
+function parseDurationMin(label){
+ var t=String(label||"").toLowerCase(),m;
+ m=t.match(/(\d+(?:\.\d+)?)\s*[–-]\s*(\d+(?:\.\d+)?)\s*(mins?|minutes?|hrs?|hours?)\b/);
+ if(m)return Math.round(parseFloat(m[2])*(m[3].charAt(0)==="h"?60:1));
+ m=t.match(/(\d+(?:\.\d+)?)\s*(mins?|minutes?|hrs?|hours?)\b/);
+ if(m)return Math.round(parseFloat(m[1])*(m[2].charAt(0)==="h"?60:1));
+ return null;
+}
+function durationMin(){return isSpecial()?null:parseDurationMin(opt()[0])}
+function slotDurationMin(){return durationMin()||180}
+function neededCleaners(){return /(\b2\s*(or more\s*)?cleaners\b|multiple cleaners)/i.test(opt()[0])&&!/or multiple cleaners/i.test(opt()[0])?2:1}
+function fmtDuration(min){
+ if(min===null||min===undefined)return"To be confirmed";
+ if(min<60)return min+" mins";
+ var h=Math.floor(min/60),r=min%60;
+ return h+(h===1?" hr":" hrs")+(r?" "+r+" mins":"");
+}
+function fmtClock(min){var h=Math.floor(min/60),m=min%60;return (h<10?"0":"")+h+":"+(m<10?"0":"")+m}
+function bufferMin(){var v=parseInt(($("bkBuffer")||{}).value,10);return[0,30,60].indexOf(v)>=0?v:30}
+/* Dates: display/entry is always dd/mm/yyyy. ISO (yyyy-mm-dd) is only the
+   internal value sent to the Postgres RPC, whose p_date is a date type -
+   sending dd/mm/yyyy there would be parsed ambiguously (MDY). */
+function pad2(n){return(n<10?"0":"")+n}
+function toDisplay(d){return pad2(d.getDate())+"/"+pad2(d.getMonth()+1)+"/"+d.getFullYear()}
+function toISO(d){return d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate())}
+function todayStart(){var d=new Date();d.setHours(0,0,0,0);return d}
+function maxDate(){var t=todayStart(),m=new Date(t.getFullYear(),t.getMonth()+1,1);
+ var last=new Date(m.getFullYear(),m.getMonth()+1,0).getDate();
+ return new Date(m.getFullYear(),m.getMonth(),Math.min(t.getDate(),last))}
+function parseDisplayDate(str){
+ var m=String(str||"").trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);if(!m)return null;
+ var d=new Date(+m[3],+m[2]-1,+m[1]);
+ if(d.getFullYear()!==+m[3]||d.getMonth()!==+m[2]-1||d.getDate()!==+m[1])return null;
+ return d;
+}
+function dateError(str){
+ if(!String(str||"").trim())return"Please choose a preferred date (dd/mm/yyyy).";
+ var d=parseDisplayDate(str);
+ if(!d)return"Please enter a valid date as dd/mm/yyyy.";
+ if(d<todayStart())return"Please choose a date from today onwards.";
+ if(d>maxDate())return"Please choose a date within 1 month (up to "+toDisplay(maxDate())+").";
+ if(d.getDay()===0)return"We are closed on Sundays - please choose Monday to Saturday.";
+ return"";
+}
 function fillSelect(el,items,value){el.innerHTML="";items.forEach(function(it){var o=document.createElement("option");o.value=it[0];o.textContent=it[1];el.appendChild(o)});el.value=value}
+function updateSummary(){
+ var dStr=$("bkDate").value.trim(),t=$("bkTime").value,dur=durationMin();
+ var lines=[svc().name+" · "+plan().name+" · "+opt()[0],
+  "Estimated cost: "+money(opt()[1],opt()[2])+" (final price confirmed before payment)",
+  "Duration: "+fmtDuration(dur)+(dur===null?" (availability checked as 3 hrs)":"")+" · Buffer: "+bufferMin()+" mins"];
+ if(dStr&&!dateError(dStr))lines.push("Date: "+dStr);
+ if(t){var sm=+t.slice(0,2)*60+ +t.slice(3,5);lines.push("Time: "+t+"–"+fmtClock(sm+slotDurationMin()))}
+ $("bkSummary").textContent=lines.join("\n");
+}
 function syncSelects(){
  var services=Object.keys(DATA).map(function(k){return[k,DATA[k].name]});
  var plans=svc().plans.map(function(p){return[p.id,p.name]});
  var options=plan().options.map(function(o,i){return[String(i),o[0]+" — "+money(o[1],o[2])]});
+ options.push([SPECIAL,SPECIAL_LABEL+" — By quotation"]);
  [["estService",services,state.service],["bkService",services,state.service],
   ["estPlan",plans,state.plan],["bkPlan",plans,state.plan],
   ["estOption",options,String(state.option)],["bkOption",options,String(state.option)]]
  .forEach(function(t){fillSelect($(t[0]),t[1],t[2])});
  $("estPrice").textContent=money(opt()[1],opt()[2]);
- $("bkSummary").textContent=svc().name+" · "+plan().name+" · "+opt()[0]+"\nEstimated cost: "+money(opt()[1],opt()[2])+" (final price confirmed before payment)";
+ $("estDuration").textContent="Duration: "+fmtDuration(durationMin());
+ $("remarksReq").hidden=!isSpecial();
+ $("remarksHint").textContent=isSpecial()
+  ?"Required for Special / Outside Rate Card - describe your custom request: what you need, size/area and preferred scope."
+  :"Optional - tell us anything we should know.";
+ $("bkRemarks").placeholder=isSpecial()
+  ?"Describe your custom request (required)..."
+  :"Any special request, access instructions, pets, or areas to focus on...";
+ updateSummary();
  document.querySelectorAll("#priceTabs button").forEach(function(b){b.classList.toggle("active",b.dataset.service===state.service)});
  document.querySelectorAll(".rate").forEach(function(r){
-   r.classList.toggle("selected",r.dataset.service===state.service&&r.dataset.plan===state.plan&&Number(r.dataset.option)===state.option)});
+   r.classList.toggle("selected",r.dataset.service===state.service&&r.dataset.plan===state.plan&&String(r.dataset.option)===String(state.option))});
+ document.dispatchEvent(new CustomEvent("cp:refresh"));
 }
 function setService(k){state.service=k;state.plan=DATA[k].plans[0].id;state.option=0;renderPanel();syncSelects()}
 function setPlan(id){state.plan=id;state.option=0;syncSelects()}
@@ -259,42 +350,95 @@ function renderPanel(){
  $("panelPlans").innerHTML=s.plans.map(function(p,pi){
   return '<details class="plan"'+(pi===0?" open":"")+'><summary>'+p.name+"</summary>"+
    p.options.map(function(o,i){
-    return '<button type="button" class="rate" data-service="'+state.service+'" data-plan="'+p.id+'" data-option="'+i+'"><span>'+o[0]+'</span><b>'+money(o[1],o[2])+"</b></button>"}).join("")+"</details>"}).join("");
+    return '<button type="button" class="rate" data-service="'+state.service+'" data-plan="'+p.id+'" data-option="'+i+'"><span>'+o[0]+'</span><b>'+money(o[1],o[2])+"</b></button>"}).join("")+'<button type="button" class="rate" data-service="'+state.service+'" data-plan="'+p.id+'" data-option="'+SPECIAL+'"><span>'+SPECIAL_LABEL+'</span><b>By quotation</b></button>'+"</details>"}).join("");
  document.querySelectorAll(".rate").forEach(function(r){r.addEventListener("click",function(){
-   state.plan=r.dataset.plan;state.option=Number(r.dataset.option);syncSelects();
+   state.plan=r.dataset.plan;state.option=r.dataset.option===SPECIAL?SPECIAL:Number(r.dataset.option);syncSelects();
    document.getElementById("estimateForm").scrollIntoView({behavior:"smooth",block:"center"})})});
 }
 ["estService","bkService"].forEach(function(id){$(id).addEventListener("change",function(){setService(this.value)})});
 ["estPlan","bkPlan"].forEach(function(id){$(id).addEventListener("change",function(){setPlan(this.value)})});
-["estOption","bkOption"].forEach(function(id){$(id).addEventListener("change",function(){state.option=Number(this.value);syncSelects()})});
-function openModal(){$("bookModal").classList.add("open");$("bookStep1").hidden=false;$("bookStep2").hidden=true;syncSelects()}
+["estOption","bkOption"].forEach(function(id){$(id).addEventListener("change",function(){state.option=this.value===SPECIAL?SPECIAL:Number(this.value);syncSelects()})});
+function openModal(){$("bookModal").classList.add("open");$("bookStep1").hidden=false;$("bookStep2").hidden=true;syncSelects();if(isSpecial())$("bkRemarks").focus()}
 function closeModal(){$("bookModal").classList.remove("open")}
 document.querySelectorAll("[data-book]").forEach(function(b){b.addEventListener("click",openModal)});
 $("estimateForm").addEventListener("submit",function(e){e.preventDefault();openModal()});
 $("closeModal").addEventListener("click",closeModal);
 $("bookModal").addEventListener("click",function(e){if(e.target===this)closeModal()});
 document.addEventListener("keydown",function(e){if(e.key==="Escape")closeModal()});
-(function(){var d=new Date(),max=new Date();max.setMonth(max.getMonth()+1);
- var fmt=function(x){return x.toISOString().slice(0,10)};
- $("bkDate").min=fmt(d);$("bkDate").max=fmt(max)})();
+/* --- dd/mm/yyyy masked input + custom calendar (Mon-Sat, within 1 month) --- */
+var calCursor=null;
+function renderCalendar(){
+ var cal=$("calendar"),t=todayStart(),mx=maxDate();
+ if(!calCursor){var cur=parseDisplayDate($("bkDate").value);calCursor=new Date((cur||t).getFullYear(),(cur||t).getMonth(),1)}
+ var y=calCursor.getFullYear(),mo=calCursor.getMonth();
+ var first=new Date(y,mo,1),days=new Date(y,mo+1,0).getDate();
+ var lead=(first.getDay()+6)%7; /* Monday-first */
+ var sel=parseDisplayDate($("bkDate").value);
+ var prevOk=new Date(y,mo-1,1)>=new Date(t.getFullYear(),t.getMonth(),1);
+ var nextOk=new Date(y,mo+1,1)<=new Date(mx.getFullYear(),mx.getMonth(),1);
+ var html='<div class="cal-head"><button type="button" id="calPrev" aria-label="Previous month"'+(prevOk?"":" disabled")+'>‹</button><b>'+
+  first.toLocaleDateString("en-SG",{month:"long",year:"numeric"})+
+  '</b><button type="button" id="calNext" aria-label="Next month"'+(nextOk?"":" disabled")+'>›</button></div><div class="cal-grid">'+
+  ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(function(d){return'<span class="cal-dow">'+d+"</span>"}).join("");
+ for(var i=0;i<lead;i++)html+="<span></span>";
+ for(var d=1;d<=days;d++){
+  var dt=new Date(y,mo,d),dis=dt<t||dt>mx||dt.getDay()===0;
+  html+='<button type="button" class="cal-day'+(sel&&dt.getTime()===sel.getTime()?" selected":"")+'" data-date="'+toDisplay(dt)+'"'+(dis?" disabled":"")+">"+d+"</button>";
+ }
+ cal.innerHTML=html+"</div>";
+ var pv=$("calPrev"),nx=$("calNext");
+ if(pv)pv.addEventListener("click",function(){calCursor=new Date(y,mo-1,1);renderCalendar()});
+ if(nx)nx.addEventListener("click",function(){calCursor=new Date(y,mo+1,1);renderCalendar()});
+ cal.querySelectorAll(".cal-day:not(:disabled)").forEach(function(b){
+  b.addEventListener("click",function(){
+   $("bkDate").value=b.dataset.date;cal.hidden=true;updateSummary();
+   document.dispatchEvent(new CustomEvent("cp:refresh"));
+  })});
+}
+$("calBtn").addEventListener("click",function(e){
+ e.stopPropagation();var cal=$("calendar");
+ cal.hidden=!cal.hidden;if(!cal.hidden)renderCalendar();
+});
+document.addEventListener("click",function(e){
+ var cal=$("calendar");
+ if(!cal.hidden&&!cal.contains(e.target)&&e.target!==$("calBtn"))cal.hidden=true;
+});
+$("bkDate").addEventListener("input",function(){
+ var digits=this.value.replace(/\D/g,"").slice(0,8),out=digits;
+ if(digits.length>4)out=digits.slice(0,2)+"/"+digits.slice(2,4)+"/"+digits.slice(4);
+ else if(digits.length>2)out=digits.slice(0,2)+"/"+digits.slice(2);
+ this.value=out;
+ if(out.length===10||out.length===0){calCursor=null;updateSummary();document.dispatchEvent(new CustomEvent("cp:refresh"))}
+});
+$("bkDate").addEventListener("change",function(){updateSummary();document.dispatchEvent(new CustomEvent("cp:refresh"))});
+$("bkBuffer").addEventListener("change",function(){updateSummary();document.dispatchEvent(new CustomEvent("cp:refresh"))});
+/* Shared with the availability script below. */
+window.CP={state:state,isSpecial:isSpecial,durationMin:durationMin,slotDurationMin:slotDurationMin,
+ neededCleaners:neededCleaners,bufferMin:bufferMin,fmtDuration:fmtDuration,fmtClock:fmtClock,
+ parseDisplayDate:parseDisplayDate,dateError:dateError,toISO:toISO,updateSummary:updateSummary};
 $("bookForm").addEventListener("submit",function(e){
  e.preventDefault();
  var name=$("bkName").value.trim(),mobile=$("bkMobile").value.replace(/[\s-]/g,""),
-     date=$("bkDate").value,time=$("bkTime").value,addr=$("bkAddress").value.trim(),
-     postal=$("bkPostal").value.trim(),notes=$("bkNotes").value.trim(),err="";
+     date=$("bkDate").value.trim(),time=$("bkTime").value,addr=$("bkAddress").value.trim(),
+     postal=$("bkPostal").value.trim(),remarks=$("bkRemarks").value.trim(),err="";
+ var startMin=time?+time.slice(0,2)*60+ +time.slice(3,5):null;
  if(!name)err="Please enter your name.";
  else if(!/^[89]\d{7}$/.test(mobile))err="Please enter a valid 8-digit Singapore mobile number.";
- else if(!date)err="Please choose a preferred date.";
- else if(new Date(date+"T00:00:00").getDay()===0)err="We are closed on Sundays — please choose Monday to Saturday.";
- else if(!time)err="Please choose a preferred time.";
+ else if(dateError(date))err=dateError(date);
+ else if(!time)err="Please choose an available time slot.";
+ else if(startMin<540||startMin+slotDurationMin()>1260)err="That time would end after 9:00pm - please choose an earlier slot.";
  else if(!addr)err="Please enter your address.";
  else if(!/^\d{6}$/.test(postal))err="Please enter a valid 6-digit postal code.";
+ else if(isSpecial()&&!remarks)err="Please describe your custom request in Special Remarks (required for Special / Outside Rate Card).";
  $("bkErr").textContent=err;if(err)return;
+ var dur=durationMin();
  var lines=["Hello A.W. CleanPro, I would like to book a cleaning.","","Service: "+svc().name,
   "Plan: "+plan().name,"Option: "+opt()[0],"Estimated cost: "+money(opt()[1],opt()[2]),
-  "Date: "+date,"Time: "+time,"Name: "+name,"Mobile: "+mobile,
-  "Address: "+addr,"Postal code: "+postal];
- if(notes)lines.push("Notes: "+notes);
+  "Duration: "+fmtDuration(dur)+(dur===null?" (to be confirmed)":""),
+  "Date: "+date,"Time: "+time+"–"+fmtClock(startMin+slotDurationMin()),
+  "Buffer: "+bufferMin()+" mins","Name: "+name,"Mobile: "+mobile,
+  "Address: "+addr,"Postal code: "+postal,
+  (isSpecial()?"Custom request / Special Remarks: ":"Special Remarks: ")+(remarks||"-")];
  lines.push("","Please confirm availability and final price. Thank you.");
  var text=lines.join("\n");
  $("reviewSummary").textContent=text;
@@ -314,7 +458,7 @@ zh:{nav_services:"服务",nav_pricing:"价格",nav_how:"流程",nav_faq:"常见�
  s4h:"安心等待清洁",s4p:"专业清洁员携带清洁剂上门；确认后付款。",faq_h:"常见问题",contact_h:"准备好迎接更干净的空间了吗？",
  contact_p:"通过WhatsApp联系我们，我们会亲自确认您的预订。",contact:"联系方式",hours:"营业时间",
  book_sub:"填写资料 — 付款前我们会通过WhatsApp确认档期和最终价格。",date:"首选日期",time:"首选时间",name:"您的姓名",
- mobile:"手机号码",address:"地址",postal:"邮政编码",notes:"备注（可选）",review:"查看请求",review_h:"确认您的请求",
+ mobile:"手机号码",address:"地址",postal:"邮政编码",remarks:"特别备注",buffer:"缓冲时间",buffer_hint:"预订前后预留的交通/周转时间。",review:"查看请求",review_h:"确认您的请求",
  review_p:"请检查资料，然后通过WhatsApp发送给我们。",back:"返回修改",send_wa:"通过WhatsApp发送"},
 ms:{nav_services:"Perkhidmatan",nav_pricing:"Harga",nav_how:"Cara ia berfungsi",nav_faq:"Soalan lazim",nav_contact:"Hubungi",book_now:"Tempah sekarang",
  eyebrow:"Berkhidmat di seluruh Singapura",h1a:"Ruang yang lebih bersih.",h1b:"Hari yang lebih ringan.",
@@ -331,7 +475,7 @@ ms:{nav_services:"Perkhidmatan",nav_pricing:"Harga",nav_how:"Cara ia berfungsi",
  contact_h:"Bersedia untuk ruang yang lebih bersih?",contact_p:"Mesej kami di WhatsApp dan kami akan mengesahkan tempahan anda secara peribadi.",
  contact:"Hubungi",hours:"Waktu operasi",book_sub:"Isi butiran anda — kami sahkan ketersediaan dan harga akhir melalui WhatsApp sebelum bayaran.",
  date:"Tarikh pilihan",time:"Masa pilihan",name:"Nama anda",mobile:"Nombor mudah alih",address:"Alamat",postal:"Poskod",
- notes:"Nota (pilihan)",review:"Semak permintaan",review_h:"Semak permintaan anda",
+ remarks:"Catatan khas",buffer:"Masa penampan",buffer_hint:"Masa perjalanan / pertukaran yang disekat sekitar tempahan anda.",review:"Semak permintaan",review_h:"Semak permintaan anda",
  review_p:"Periksa butiran, kemudian hantar kepada kami melalui WhatsApp.",back:"Kembali untuk edit",send_wa:"Hantar melalui WhatsApp"}
 };
 var EN={};document.querySelectorAll("[data-i18n]").forEach(function(el){EN[el.dataset.i18n]=el.textContent});
@@ -349,20 +493,75 @@ renderCards();renderTabs();renderPanel();syncSelects();
 <script>
 (function(){
  var SB="https://ncldbspjzueoyodbnhsm.supabase.co",ANON="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5jbGRic3BqenVlb3lvZGJuaHNtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg2Mzk5MTMsImV4cCI6MjExNDIxNTkxM30.0rwOHmSFJT2gUPQotdf91yymKfOUK242mwbEqElWy3g";
- function dur(){var o=document.querySelector('#bkOption option:checked');var m=o?o.textContent.match(/(\d+)\s*hours?/i):null;return m?parseInt(m[1])*60:180;}
- window.loadAvailability=async function(){
-  var d=document.getElementById('bkDate').value,sel=document.getElementById('bkTime'),note=document.getElementById('availNote');
-  if(!d){sel.innerHTML='<option value="">Select date first</option>';return;}
-  sel.innerHTML='<option value="">Checking availability…</option>';note.textContent='';
-  try{
-   var r=await fetch(SB+'/rest/v1/rpc/get_availability',{method:'POST',headers:{'apikey':ANON,'Authorization':'Bearer '+ANON,'Content-Type':'application/json','Accept-Profile':'cleanpro','Content-Profile':'cleanpro'},body:JSON.stringify({p_date:d,p_duration_min:dur(),p_needed:1,p_buffer:30})});
-   if(!r.ok)throw new Error(r.status);
-   var rows=await r.json();
-   sel.innerHTML='<option value="">Choose available time</option>'+rows.map(function(x){var t=x.slot_time.slice(0,5);return '<option value="'+t+'"'+(x.available?'':' disabled')+'>'+t+(x.available?'':' — Fully booked')+'</option>';}).join('');
-   note.textContent='Times shown live. Fully booked times are blocked when no cleaner is available. Final confirmation via WhatsApp.';
-  }catch(e){sel.innerHTML='<option value="">Availability unavailable — WhatsApp us</option>';note.textContent='Could not check live availability. Please WhatsApp us to confirm.';}
+ var CP=window.CP,reqToken=0;
+ function el(id){return document.getElementById(id)}
+ function slotStarts(dur){var out=[];for(var t=540;t+dur<=1260;t+=30)out.push(t);return out}
+ function render(dur,avail,stateMsg){
+  var box=el('bkSlots'),sel=el('bkTime').value,checking=!avail&&stateMsg==='Checking...';
+  var keep=!!sel&&(checking||(avail&&avail[sel]));
+  box.innerHTML=slotStarts(dur).map(function(t){
+   var label=CP.fmtClock(t),ok=avail?!!avail[label]:false,selOn=label===sel&&(ok||checking);
+   return '<button type="button" class="slot'+(selOn?' selected':'')+'" data-time="'+label+'" aria-pressed="'+selOn+'"'+(ok?'':' disabled')+'>'+label+'<small>'+(avail?(ok?'to '+CP.fmtClock(t+dur):'Fully booked'):stateMsg)+'</small></button>';
+  }).join('');
+  if(!keep&&sel){el('bkTime').value='';CP.updateSummary()}
+  box.querySelectorAll('.slot:not(:disabled)').forEach(function(b){
+   b.addEventListener('click',function(){
+    el('bkTime').value=b.dataset.time;
+    box.querySelectorAll('.slot').forEach(function(x){
+     var on=x.dataset.time===b.dataset.time;
+     x.classList.toggle('selected',on);x.setAttribute('aria-pressed',on);
+    });
+    CP.updateSummary();
+   });
+  });
+ }
+ function rpc(iso,dur,needed,buffer){
+  return fetch(SB+'/rest/v1/rpc/get_availability',{method:'POST',
+   headers:{'apikey':ANON,'Authorization':'Bearer '+ANON,'Content-Type':'application/json','Accept-Profile':'cleanpro','Content-Profile':'cleanpro'},
+   body:JSON.stringify({p_date:iso,p_duration_min:dur,p_needed:needed,p_buffer:buffer})})
+  .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()});
+ }
+ window.loadAvailability=function(){
+  var token=++reqToken,note=el('availNote'),dur=CP.slotDurationMin(),
+      needed=CP.neededCleaners(),buffer=CP.bufferMin(),dStr=el('bkDate').value.trim();
+  if(!dStr){render(dur,null,'Select date');note.textContent='Select a date first (dd/mm/yyyy, Monday to Saturday, within 1 month).';return}
+  var err=CP.dateError(dStr);
+  if(err){render(dur,null,'Unavailable');note.textContent=err;return}
+  var iso=CP.toISO(CP.parseDisplayDate(dStr));
+  render(dur,null,'Checking...');
+  if(!el('bookModal').classList.contains('open')){note.textContent='Availability is checked when the booking form is opened.';return}
+  note.textContent='Checking live availability for '+dStr+'...';
+  /* Backend get_availability returns hourly starts only. Half-hour starts
+     are checked conservatively with a second call: a cleaner free for
+     [hh:00, hh:00+duration+30] is certainly free for the hh:30 start, so
+     a :30 slot is never over-booked (it may rarely show Full when the
+     first half hour alone is busy). If the RPC ever returns :30 rows,
+     those exact rows are preferred below. */
+  Promise.all([rpc(iso,dur,needed,buffer),rpc(iso,dur+30,needed,buffer)])
+  .then(function(res){
+   if(token!==reqToken)return;
+   var base={},ext={};
+   (res[0]||[]).forEach(function(x){base[String(x.slot_time).slice(0,5)]=!!x.available});
+   (res[1]||[]).forEach(function(x){ext[String(x.slot_time).slice(0,5)]=!!x.available});
+   var avail={};
+   slotStarts(dur).forEach(function(t){
+    var label=CP.fmtClock(t);
+    avail[label]=(label in base)?base[label]:!!ext[CP.fmtClock(t-30)];
+   });
+   render(dur,avail,'');
+   note.textContent='Live availability for '+dStr+' - '+CP.fmtDuration(CP.durationMin())+
+    (CP.durationMin()===null?' (checked as 3 hrs)':'')+', '+buffer+' mins buffer. '+
+    'Slots are blocked when fewer than '+needed+' cleaner'+(needed>1?'s are':' is')+
+    ' free for the full duration plus buffer. Final confirmation via WhatsApp.';
+  })
+  .catch(function(){
+   if(token!==reqToken)return;
+   render(dur,{},'');
+   note.textContent='Could not check live availability. Please WhatsApp us to confirm.';
+  });
  };
- document.addEventListener('change',function(e){if(['bkDate','bkOption','bkPlan','bkService'].includes(e.target.id))loadAvailability();});
+ document.addEventListener('cp:refresh',function(){window.loadAvailability()});
+ window.loadAvailability();
 })();
 </script>
 </body></html>

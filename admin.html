@@ -173,8 +173,9 @@ h1,h2,h3,.brand b,.kpi .big,.when{font-family:"Plus Jakarta Sans",Inter,sans-ser
 .appHeader b{font-family:"Plus Jakarta Sans";font-size:19px;display:block}
 .appHeader span{color:var(--muted);font-size:13px}
 .appHeader .spacer{flex:1}.userPill{padding:10px 14px;border-radius:999px;background:var(--card2);border:1px solid var(--line);font-weight:750;font-size:13px}
-.seg{display:flex;gap:6px;flex-wrap:wrap;padding:6px;border:1px solid var(--line);border-radius:999px;background:var(--card2)}
-.seg button{border:0;background:transparent;color:var(--muted);padding:10px 15px;min-height:44px;border-radius:999px;font-weight:800;cursor:pointer}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:8px;border:1px solid var(--line);border-radius:18px;background:var(--card2)}
+.seg button{border:0;background:transparent;color:var(--muted);padding:10px 12px;width:100%;min-height:48px;border-radius:999px;font-weight:800;cursor:pointer;text-align:center;line-height:1.2}
+@media(max-width:560px){.seg{gap:6px;padding:6px;border-radius:16px}.seg button{padding:8px 4px;min-height:46px;font-size:13px}}
 .seg button.active{background:linear-gradient(135deg,var(--teal),var(--blue));color:#03252b;box-shadow:0 8px 22px rgba(20,216,196,.3)}
 .finFilters{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:16px}
 .delta{font-size:13px;font-weight:800}.delta.up{color:var(--green)}.delta.down{color:var(--red)}
@@ -195,6 +196,18 @@ h1,h2,h3,.brand b,.kpi .big,.when{font-family:"Plus Jakarta Sans",Inter,sans-ser
 .cleanerNextRow{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:13px 0;border-bottom:1px solid var(--line)}
 .cleanerNextRow:last-child{border-bottom:0}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* booking cascade / date fields */
+.field .hint{color:var(--muted);font-size:12.5px;margin-top:6px;line-height:1.45}
+.errText{color:var(--red)!important}
+.dateWrap{position:relative;display:flex;gap:8px}
+.dateWrap>input[type="text"]{flex:1;min-width:0}
+.calBtn{flex:0 0 52px;min-height:50px;border:1px solid var(--line);border-radius:13px;background:var(--card2);cursor:pointer;font-size:20px}
+.dateWrap .datePicker{position:absolute;right:0;top:0;width:52px;min-height:50px;height:50px;opacity:0;pointer-events:none;padding:0}
+.specialPanel{grid-column:1/-1;border:1px solid rgba(251,191,36,.45);background:rgba(251,191,36,.10);border-radius:16px;padding:16px}
+#bkRateHint{grid-column:1/-1;color:var(--muted);font-size:13px;line-height:1.5}
+@media(min-width:700px){.fieldWide{grid-column:span 2}}
+input[readonly]{opacity:.88}
 </style>
 </head>
 <body>
@@ -254,7 +267,126 @@ const S = { user:null, profile:null, page:"home", cleaners:[], customers:[], boo
  bookSearch:"", bookStatus:"all", custSearch:"", finMonth:todayStr().slice(0,7), fin:{preset:"30d",from:"",to:"",service:"all",cleaner:"all",status:"completed",q:""}, editBooking:null, editCleaner:null };
 const DAYS = ["sun","mon","tue","wed","thu","fri","sat"];
 const DAYLBL = {mon:"Monday",tue:"Tuesday",wed:"Wednesday",thu:"Thursday",fri:"Friday",sat:"Saturday",sun:"Sunday"};
-const SERVICES = ["Regular Cleaning","Deep Cleaning","Spring Cleaning","Move In / Out","Post Renovation","Office Cleaning","Upholstery / Sofa","Other"];
+/* BK_HELPERS_START */
+/* Rate card copied exactly (service / plan / option names and pricing) from the
+   website DATA in site/aw-cleanpro-v3.html. Option = [label, price, suffix?];
+   price is a number, a string such as "From $300" / "$350–$550", or null (quotation). */
+const RATE_CARD = {
+ "home":{"name":"Home Cleaning","plans":[
+  {"id":"regular","name":"Regular weekly cleaning — $17/hr (min. 1-month contract, min. 3 hrs/visit)","options":[["3 hours, once a week", 51],["4 hours, once a week", 68],["5 hours, once a week", 85],["6 hours, once a week", 102]]},
+  {"id":"onetime","name":"One-time general cleaning — $20/hr (min. 3 hours)","options":[["3 hours", 60],["4 hours", 80],["5 hours", 100],["6 hours", 120]]},
+  {"id":"spring","name":"Spring cleaning","options":[["2/3-room HDB", "From $300"],["4-room HDB", "From $400"],["5-room HDB", "From $450"],["Condo / landed spring cleaning", "Site quotation"]]},
+  {"id":"move","name":"Move in / out cleaning","options":[["2-room HDB", "From $300"],["3-room HDB", "From $350"],["4-room HDB", "From $400"],["5-room HDB", "From $450"]]},
+ ]},
+ "office":{"name":"Office Cleaning","plans":[
+  {"id":"monthly","name":"Monthly plans","options":[["Basic — 1× weekly · 3 hrs", "From $280/month"],["Essential — 2× weekly · 3 hrs", "From $520/month"],["Standard (Daily Weekday) — 5× weekly · 3 hrs", "From $1,350/month"],["Special — customized hours", "Quotation"]]},
+  {"id":"onetime","name":"One-time general cleaning","options":[["General cleaning, weekday, 4 hours", 110],["General cleaning, Saturday, 4 hours", 180],["General cleaning, Sunday, 4 hours", 200]]},
+  {"id":"deep","name":"Deep cleaning","options":[["Deep cleaning, up to 1,000 sqft", "From $250"],["Deep cleaning, 1,001–2,500 sqft", "From $450"],["Deep cleaning, large office", "Site quotation"]]},
+ ]},
+ "retail":{"name":"Retail Cleaning","plans":[
+  {"id":"monthly","name":"Monthly plans — 6× weekly (≈26 visits/month)","options":[["Up to 800 sqft — 30–45 mins daily", "From $650/month"],["801–1,500 sqft — 45–60 mins daily", "From $800/month"],["1,501–2,500 sqft — 1–1.5 hrs daily", "From $1,000/month"],["2,501–4,000 sqft — 1.5–2.5 hrs or multiple cleaners", "From $1,500/month"],["4,001–5,000 sqft — 2 or more cleaners", "From $3,400/month"],["Above 5,000 sqft — site assessment", "Custom quotation"]]},
+ ]},
+ "fnb":{"name":"F&B Cleaning","plans":[
+  {"id":"monthly","name":"Monthly plans — daily (5× weekly, ≈22 visits/month)","options":[["Small food kiosk — 1.5 hrs", 1350, "/month"],["Small café / bakery — 2 hrs", 1750, "/month"],["Small restaurant — 2.5 hrs", 2150, "/month"],["Medium restaurant — 3 hrs", 2520, "/month"],["Large restaurant — 2 cleaners, 2–3 hrs each", "From $3,360/month"],["Central kitchen — customized", "Site quotation"]]},
+  {"id":"onetime","name":"One-time / deep cleaning","options":[["Small café general cleaning", "From $120"],["Small café/kiosk deep cleaning", "$350–$550"],["Small restaurant deep cleaning", "$600–$900"],["Medium restaurant deep cleaning", "$900–$1,500"],["Large restaurant / central kitchen", "From $1,800"],["Kitchen floor deep cleaning", "From $250"],["Heavy kitchen degreasing", "Site quotation"]]},
+ ]},
+ "postreno":{"name":"Post-Renovation","plans":[
+  {"id":"home","name":"Residential","options":[["Up to 500 sqft", 300],["501–750 sqft", 350],["751–1,000 sqft", 400],["1,001–1,300 sqft", 450],["1,301–1,600 sqft", 550],["1,601–2,000 sqft", 730],["2,001–2,500 sqft", 830],["2,501–3,000 sqft", 1000],["3,001–3,500 sqft", 1180],["3,501–4,000 sqft", 1310],["4,001–4,500 sqft", 1510],["4,501–5,000 sqft", 1650],["Above 5,000 sqft", "Site quotation"]]},
+  {"id":"commercial","name":"Commercial","options":[["Up to 500 sqft", "From $350"],["501–1,000 sqft", "$450–$600"],["1,001–2,000 sqft", "$600–$950"],["2,001–3,000 sqft", "$950–$1,400"],["Above 3,000 sqft", "Site quotation"]]},
+ ]},
+ "specialist":{"name":"Specialist Cleaning","plans":[
+  {"id":"quote","name":"By quotation","options":[["Carpet cleaning", null],["Sofa cleaning", null],["Mattress cleaning", null],["Other specialist cleaning", null]]},
+ ]},
+};
+const SPECIAL_PLAN = "__special";
+const SPECIAL_LABEL = "Special / Outside Rate Card";
+const SERVICES = Object.values(RATE_CARD).map(s=>s.name);
+function ratePrice(opt){
+ if(!opt) return {value:"",label:""};
+ const p=opt[1];
+ if(typeof p==="number") return {value:p,label:"S$"+p.toLocaleString("en-SG")+(opt[2]||"")};
+ if(typeof p==="string"){ const m=p.replace(/,/g,"").match(/\d+(?:\.\d+)?/);
+  return {value:m?Number(m[0]):"",label:p}; }
+ return {value:"",label:"By quotation"};
+}
+function rateDuration(serviceKey,plan,opt){
+ const label=String(opt?opt[0]:"");
+ let m=label.match(/(\d+(?:\.\d+)?)\s*[–-]\s*(\d+(?:\.\d+)?)\s*(hrs?|hours?|mins?|minutes?)/i);
+ if(m){ let h=Number(m[2]); if(/^min/i.test(m[3])) h/=60;
+  const rounded=Math.max(.5,Math.ceil(h*2)/2); return {hours:rounded,stated:true,rounded:rounded!==h}; }
+ m=label.match(/(\d+(?:\.\d+)?)\s*(hrs?|hours?|mins?|minutes?)\b/i);
+ if(m){ let h=Number(m[1]); if(/^min/i.test(m[2])) h/=60;
+  const rounded=Math.max(.5,Math.ceil(h*2)/2); return {hours:rounded,stated:true,rounded:rounded!==h}; }
+ /* Rate card states no duration for this option: fill an editable default. */
+ const defaults={home:4,office:(plan&&plan.id==="monthly")?3:4,retail:2,fnb:3,postreno:4,specialist:3};
+ return {hours:defaults[serviceKey]||3,stated:false,rounded:false};
+}
+function serviceKeyFor(name){
+ const n=String(name||"").trim().toLowerCase();
+ for(const [k,v] of Object.entries(RATE_CARD)) if(v.name.toLowerCase()===n||k===n) return k;
+ const legacy={"home":"home","office":"office","retail":"retail","f&b":"fnb",
+  "post-renovation":"postreno","post renovation":"postreno","specialist":"specialist",
+  "regular cleaning":"home","deep cleaning":"home","spring cleaning":"home",
+  "move in / out":"home","move in/out":"home","upholstery / sofa":"specialist","other":"specialist"};
+ return legacy[n]||"home";
+}
+function initialCascade(e){
+ if(!e) return {service:"home",plan:RATE_CARD.home.plans[0].id,option:0,special:false,customName:""};
+ const service=serviceKeyFor(e.service);
+ if(e.option_label===SPECIAL_LABEL)
+  return {service,plan:SPECIAL_PLAN,option:0,special:true,customName:e.plan||""};
+ for(const p of RATE_CARD[service].plans){
+  const oi=p.options.findIndex(o=>o[0]===e.option_label);
+  if(oi>=0&&(p.name===e.plan||!e.plan))
+   return {service,plan:p.id,option:oi,special:false,customName:""};
+ }
+ const custom=[e.plan,e.option_label].filter(Boolean).join(" · ");
+ return {service,plan:SPECIAL_PLAN,option:0,special:true,customName:custom};
+}
+function isoToDisplay(iso){
+ const m=String(iso||"").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+ return m?m[3]+"/"+m[2]+"/"+m[1]:"";
+}
+function displayToIso(str){
+ const m=String(str||"").trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+ if(!m) return "";
+ const d=+m[1],mo=+m[2],y=+m[3];
+ if(y<2000||y>2100||mo<1||mo>12||d<1||d>31) return "";
+ const dt=new Date(y,mo-1,d);
+ if(dt.getFullYear()!==y||dt.getMonth()!==mo-1||dt.getDate()!==d) return "";
+ return y+"-"+String(mo).padStart(2,"0")+"-"+String(d).padStart(2,"0");
+}
+function maskDisplayDate(v){
+ v=String(v||"");
+ if(/^\d\//.test(v)) /* user typed a slash early, e.g. 1/2/2027: keep their grouping */
+  return v.replace(/[^\d/]/g,"").split("/").slice(0,3)
+   .map((x,idx)=>x.slice(0,idx===2?4:2)).join("/");
+ const d=v.replace(/\D/g,"").slice(0,8);
+ if(d.length<=2) return d;
+ if(d.length<=4) return d.slice(0,2)+"/"+d.slice(2);
+ return d.slice(0,2)+"/"+d.slice(2,4)+"/"+d.slice(4);
+}
+function startTimeOptions(current){
+ const vals=[];
+ for(let mins=6*60;mins<=21*60+30;mins+=30)
+  vals.push(String(Math.floor(mins/60)).padStart(2,"0")+":"+String(mins%60).padStart(2,"0"));
+ if(current&&!vals.includes(current)){ vals.push(current); vals.sort(); }
+ return vals;
+}
+function durationOptions(current){
+ const vals=[];
+ for(let h=.5;h<=12;h+=.5) vals.push(h);
+ const c=Number(current);
+ if(c>0&&!vals.includes(c)){ vals.push(c); vals.sort((a,b)=>a-b); }
+ return vals;
+}
+function durationLabel(h){
+ h=Number(h);
+ if(h===.5) return "0.5 Hours (30 Minutes)";
+ if(h===1) return "1 Hour";
+ return String(h).replace(/\.0$/,"")+" Hours";
+}
+/* BK_HELPERS_END */
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money = n => "S$" + Number(n||0).toLocaleString("en-SG",{minimumFractionDigits:0,maximumFractionDigits:2});
@@ -601,7 +733,16 @@ function renderBookings(v){
  const e=S.editBooking, cust=e?customerOf(e):{name:"",mobile:""};
  const dur=e?(()=>{const[a,b]=[e.start_time,e.end_time].map(t=>{const[h,m]=t.slice(0,5).split(":").map(Number);return h*60+m;});
    return ((b-a)/60).toFixed(2).replace(/\.?0+$/,"");})():"3";
- const preAssigned=e?assignedIds(e.id):[];
+  const casc=initialCascade(e);
+  const initPlan=casc.special?null:RATE_CARD[casc.service].plans.find(p=>p.id===casc.plan);
+  const initOption=initPlan?initPlan.options[casc.option]:null;
+  const startVal=e?e.start_time.slice(0,5):"09:00";
+  const initDur=e?(Number(dur)||3):rateDuration(casc.service,initPlan,initOption).hours;
+  const initPrice=e?e.price:ratePrice(initOption).value;
+  const bookingIso=e?e.booking_date:todayStr();
+  const initEnd=addMins(startVal,Math.round(initDur*60));
+  const initEndTot=(+startVal.slice(0,2))*60+(+startVal.slice(3,5))+Math.round(initDur*60);
+  const preAssigned=e?assignedIds(e.id):[];
  const activeCleaners=S.cleaners.filter(c=>c.active);
  const list=S.bookings.filter(b=>(S.bookStatus==="all"||b.status===S.bookStatus)&&
    (!S.bookSearch||JSON.stringify([customerOf(b).name,customerOf(b).mobile,b.service,b.address,b.postal])
@@ -614,29 +755,51 @@ function renderBookings(v){
    <div class="field"><label class="f">Mobile Number *</label><input id="bkMobile" required inputmode="tel" value="${esc(cust.mobile)}" placeholder="9123 4567"></div>
    <div class="field"><label class="f">Address</label><input id="bkAddress" value="${esc(e?e.address:cust.address||"")}" placeholder="Block, Street and Unit Number"></div>
    <div class="field"><label class="f">Postal Code</label><input id="bkPostal" inputmode="numeric" value="${esc(e?e.postal:cust.postal||"")}" placeholder="6-Digit Postal Code"></div>
-   <div class="field"><label class="f">Service *</label><select id="bkService">
-    ${SERVICES.map(s=>`<option ${e&&e.service===s?"selected":""}>${s}</option>`).join("")}
-    ${e&&!SERVICES.includes(e.service)?`<option selected>${esc(e.service)}</option>`:""}</select></div>
-   <div class="field"><label class="f">Plan / Option</label><input id="bkPlan" value="${esc(e?e.plan:"")}" placeholder="For Example: Weekly · 3 Hours · 1 Cleaner"></div>
-   <div class="field"><label class="f">Booking Date *</label><input type="date" id="bkDate" required value="${e?e.booking_date:todayStr()}"><div class="hint">${fmtDateSG(e?e.booking_date:todayStr())}</div></div>
-   <div class="field"><label class="f">Start Time *</label><input type="time" id="bkStart" required value="${e?e.start_time.slice(0,5):"09:00"}"></div>
-   <div class="field"><label class="f">Duration (Hours) *</label><input type="number" id="bkDur" min="0.5" max="12" step="0.5" required value="${dur}"></div>
+    <div class="field"><label class="f" for="bkService">Service *</label><select id="bkService">
+     ${Object.entries(RATE_CARD).map(([k,s])=>`<option value="${k}" ${k===casc.service?"selected":""}>${esc(s.name)}</option>`).join("")}</select></div>
+    <div class="field fieldWide"><label class="f" for="bkPlan">Plan *</label><select id="bkPlan">
+     ${RATE_CARD[casc.service].plans.map(p=>`<option value="${p.id}" ${p.id===casc.plan?"selected":""}>${esc(p.name)}</option>`).join("")}
+     <option value="${SPECIAL_PLAN}" ${casc.special?"selected":""}>${SPECIAL_LABEL}</option></select></div>
+    <div class="field fieldWide"><label class="f" for="bkOption">Option *</label><select id="bkOption" ${casc.special?"disabled":""}>
+     ${initPlan?initPlan.options.map((o,idx)=>`<option value="${idx}" ${idx===casc.option?"selected":""}>${esc(o[0])} — ${esc(ratePrice(o).label)}</option>`).join(""):'<option value="">Custom — Enter Details Below</option>'}</select></div>
+    <div class="specialPanel ${casc.special?"":"hidden"}" id="bkSpecialPanel">
+     <div class="field"><label class="f" for="bkCustomPlan">Custom Plan Name *</label>
+      <input id="bkCustomPlan" value="${esc(casc.customName)}" placeholder="For Example: Whole-Unit Deep Clean, Agreed Package"></div>
+     <div class="hint">Enter the custom price and custom duration below. Special Remarks are required for Special / Outside Rate Card bookings.</div></div>
+    <div id="bkRateHint"></div>
+    <div class="field"><label class="f" for="bkDateDisplay">Booking Date (dd/mm/yyyy) *</label>
+     <div class="dateWrap"><input type="text" id="bkDateDisplay" inputmode="numeric" autocomplete="off" placeholder="dd/mm/yyyy" value="${isoToDisplay(bookingIso)}">
+      <button type="button" class="calBtn" id="bkDateCal" aria-label="Open calendar">📅</button>
+      <input type="date" class="datePicker" id="bkDatePicker" tabindex="-1" aria-hidden="true" value="${bookingIso}"></div>
+     <input type="hidden" id="bkDate" value="${bookingIso}">
+     <div class="hint" id="bkDateHint">${fmtDateSG(bookingIso)}</div></div>
+    <div class="field"><label class="f" for="bkStart">Start Time *</label><select id="bkStart">
+     ${startTimeOptions(startVal).map(x=>`<option value="${x}" ${x===startVal?"selected":""}>${x} (${fmtTime(x)})</option>`).join("")}</select></div>
+    <div class="field"><label class="f" for="bkDur"><span id="bkDurLabel">${casc.special?"Custom Duration (Hours) *":"Duration (Hours) *"}</span></label><select id="bkDur">
+     ${durationOptions(initDur).map(h=>`<option value="${h}" ${h===initDur?"selected":""}>${durationLabel(h)}</option>`).join("")}</select></div>
+    <div class="field"><label class="f" for="bkEndDisplay">End Time (Auto)</label>
+     <input id="bkEndDisplay" readonly tabindex="-1" value="${fmtTime(initEnd)} (${initEnd})${initEndTot>=1440?" — Next Day, Please Adjust":""}"></div>
    <div class="field"><label class="f">Number of Cleaners Required</label><input type="number" id="bkNeeded" min="1" max="10" value="${e?e.cleaners_needed:1}"></div>
-   <div class="field"><label class="f">Travel Buffer</label><select id="bkBuffer">
-    ${[0,30,60].map(n=>`<option value="${n}" ${(e?e.buffer_min:30)===n?"selected":""}>${n} min</option>`).join("")}</select></div>
-   <div class="field"><label class="f">Price (S$)</label><input type="number" id="bkPrice" min="0" step="0.01" value="${e?e.price:""}" placeholder="0"></div>
+    <div class="field"><label class="f" for="bkBuffer">Travel Buffer</label><select id="bkBuffer">
+     ${[...new Set([0,30,60,e?e.buffer_min:30])].sort((a,b)=>a-b).map(n=>`<option value="${n}" ${(e?e.buffer_min:30)===n?"selected":""}>${n===0?"0 min (No Buffer)":n+" min"}</option>`).join("")}</select></div>
+    <div class="field"><label class="f" for="bkPrice"><span id="bkPriceLabel">${casc.special?"Custom Price (S$) *":"Price (S$)"}</span></label><input type="number" id="bkPrice" min="0" step="0.01" value="${initPrice}" placeholder="0" ${casc.special?"required":""}></div>
    ${e?"":`<div class="field"><label class="f">Recurring</label><select id="bkRecur">
      <option value="none">One-time</option><option value="weekly">Weekly</option>
      <option value="fortnightly">Fortnightly</option></select></div>
-   <div class="field"><label class="f">Repeat Until</label><input type="date" id="bkUntil"></div>`}
+    <div class="field"><label class="f" for="bkUntilDisplay">Repeat Until (dd/mm/yyyy)</label>
+     <div class="dateWrap"><input type="text" id="bkUntilDisplay" inputmode="numeric" autocomplete="off" placeholder="dd/mm/yyyy" value="">
+      <button type="button" class="calBtn" id="bkUntilCal" aria-label="Open calendar">📅</button>
+      <input type="date" class="datePicker" id="bkUntilPicker" tabindex="-1" aria-hidden="true" value=""></div>
+     <input type="hidden" id="bkUntil" value="">
+     <div class="hint" id="bkUntilHint">Format: dd/mm/yyyy — only needed if recurring</div></div>`}
   </div>
   <div class="field" style="margin-top:16px"><label class="f">Assign Cleaners (Availability Checked)</label>
    <div class="checkRow">${activeCleaners.length?activeCleaners.map(c=>
     `<label class="checkChip ${preAssigned.includes(c.id)?"on":""}">
       <input type="checkbox" class="bkCleaner" value="${c.id}" ${preAssigned.includes(c.id)?"checked":""}>${esc(c.name)}</label>`).join("")
     :'<span class="muted">No active cleaners — add them in Cleaners first.</span>'}</div></div>
-  <div class="field" style="margin-top:14px"><label class="f">Notes</label>
-   <textarea id="bkNotes" placeholder="Access, pets, priorities…">${esc(e?e.notes:"")}</textarea></div>
+   <div class="field" style="margin-top:14px"><label class="f" for="bkNotes">Special Remarks<span id="bkNotesReq" class="${casc.special?"":"hidden"}"> * (Required for Special / Outside Rate Card)</span></label>
+    <textarea id="bkNotes" placeholder="Special remarks, access, pets, priorities…" ${casc.special?"required":""}>${esc(e?e.notes:"")}</textarea></div>
   <div class="row" style="margin-top:16px">
    <button class="btn ghost" type="button" id="bkAvail">🕘 Check Time Slot Availability</button>
    <span id="bkAvailOut" class="small muted"></span></div>
@@ -658,9 +821,101 @@ function renderBookings(v){
  $("#bkSearch").oninput=e2=>{ S.bookSearch=e2.target.value; const pos=e2.target.selectionStart;
    render(); const n=$("#bkSearch"); n.focus(); n.setSelectionRange(pos,pos); };
  $("#bkStatus").onchange=e2=>{ S.bookStatus=e2.target.value; render(); };
- $("#bkAvail").onclick=async()=>{
-  const out=$("#bkAvailOut"); out.textContent="Checking…";
-  const {data,error}=await sb.rpc("get_availability",{p_date:$("#bkDate").value,
+  const bkServiceEl=$("#bkService"),bkPlanEl=$("#bkPlan"),bkOptionEl=$("#bkOption");
+  const currentPlanObj=()=>bkPlanEl.value===SPECIAL_PLAN?null:
+   (RATE_CARD[bkServiceEl.value].plans.find(p=>p.id===bkPlanEl.value)||RATE_CARD[bkServiceEl.value].plans[0]);
+  const currentOptionObj=()=>{ const p=currentPlanObj(); return p?p.options[Number(bkOptionEl.value)||0]:null; };
+  function fillPlans(selected){
+   bkPlanEl.innerHTML=RATE_CARD[bkServiceEl.value].plans
+    .map(p=>`<option value="${p.id}" ${p.id===selected?"selected":""}>${esc(p.name)}</option>`).join("")
+    +`<option value="${SPECIAL_PLAN}" ${selected===SPECIAL_PLAN?"selected":""}>${SPECIAL_LABEL}</option>`;
+  }
+  function fillOptions(selected){
+   const p=currentPlanObj();
+   if(!p){ bkOptionEl.innerHTML='<option value="">Custom — Enter Details Below</option>'; bkOptionEl.disabled=true; return; }
+   bkOptionEl.disabled=false;
+   bkOptionEl.innerHTML=p.options.map((o,idx)=>`<option value="${idx}" ${idx===selected?"selected":""}>${esc(o[0])} — ${esc(ratePrice(o).label)}</option>`).join("");
+  }
+  function updateEnd(){
+   const start=$("#bkStart").value,durH=Number($("#bkDur").value)||0;
+   const parts=start.split(":").map(Number),tot=(parts[0]||0)*60+(parts[1]||0)+Math.round(durH*60);
+   const end=addMins(start,Math.round(durH*60));
+   $("#bkEndDisplay").value=fmtTime(end)+" ("+end+")"+(tot>=1440?" — Next Day, Please Adjust":"");
+  }
+  function syncCascadeUI(autofill){
+   const special=bkPlanEl.value===SPECIAL_PLAN;
+   $("#bkSpecialPanel").classList.toggle("hidden",!special);
+   $("#bkCustomPlan").required=special;
+   $("#bkNotes").required=special;
+   $("#bkPrice").required=special;
+   $("#bkNotesReq").classList.toggle("hidden",!special);
+   $("#bkPriceLabel").textContent=special?"Custom Price (S$) *":"Price (S$)";
+   $("#bkDurLabel").textContent=special?"Custom Duration (Hours) *":"Duration (Hours) *";
+   if(special){
+    $("#bkRateHint").textContent="Special / Outside Rate Card: enter a custom plan name, custom price and custom duration. Special Remarks are required.";
+   }else{
+    const p=currentPlanObj(),o=currentOptionObj(),pr=ratePrice(o),rd=rateDuration(bkServiceEl.value,p,o);
+    if(autofill){
+     $("#bkPrice").value=pr.value;
+     const durSel=$("#bkDur");
+     if(![...durSel.options].some(x=>Number(x.value)===rd.hours)){
+      const op=document.createElement("option"); op.value=rd.hours; op.textContent=durationLabel(rd.hours); durSel.appendChild(op);
+     }
+     durSel.value=String(rd.hours);
+    }
+    $("#bkRateHint").textContent="Rate Card: "+pr.label+" · Duration "
+     +(rd.stated?("from rate card: "+durationLabel(rd.hours)+(rd.rounded?" (rounded up to nearest 0.5 hour)":""))
+                :("not stated on rate card — "+durationLabel(rd.hours)+" filled"))
+     +". Price and duration are editable."
+     +(pr.value===""?" Enter the agreed quotation price.":"")
+     +(o&&typeof o[1]==="string"&&o[1].includes("–")?" Range shown — price filled at the lower end, adjust to the agreed price.":"");
+   }
+   updateEnd();
+  }
+  bkServiceEl.onchange=()=>{ fillPlans(RATE_CARD[bkServiceEl.value].plans[0].id); fillOptions(0); syncCascadeUI(true); };
+  bkPlanEl.onchange=()=>{
+   if(bkPlanEl.value===SPECIAL_PLAN){ fillOptions(0); $("#bkPrice").value=""; syncCascadeUI(false); $("#bkCustomPlan").focus(); }
+   else{ fillOptions(0); syncCascadeUI(true); }
+  };
+  bkOptionEl.onchange=()=>syncCascadeUI(true);
+  $("#bkStart").onchange=updateEnd;
+  $("#bkDur").onchange=updateEnd;
+  fillPlans(casc.plan); fillOptions(casc.option); syncCascadeUI(false);
+  function wireDate(displayId,hiddenId,pickerId,calId,hintId,required){
+   const disp=$(displayId),hid=$(hiddenId),pick=$(pickerId),hint=$(hintId);
+   function sync(normalize){
+    const iso=displayToIso(disp.value);
+    hid.value=iso; pick.value=iso;
+    if(normalize&&iso) disp.value=isoToDisplay(iso);
+    const invalid=disp.value.trim()!==""&&!iso;
+    disp.setCustomValidity(invalid?"Enter a valid date as dd/mm/yyyy."
+     :(required&&!iso?"Enter the booking date as dd/mm/yyyy.":""));
+    hint.textContent=iso?fmtDateSG(iso)
+     :(invalid?"Enter a valid date as dd/mm/yyyy."
+      :(required?"Format: dd/mm/yyyy":"Format: dd/mm/yyyy — only needed if recurring"));
+    hint.classList.toggle("errText",invalid);
+    return iso;
+   }
+   disp.addEventListener("input",ev=>{
+    if(!String(ev.inputType||"").startsWith("delete")) disp.value=maskDisplayDate(disp.value);
+    sync(false);
+   });
+   disp.addEventListener("blur",()=>sync(true));
+   disp.addEventListener("change",()=>sync(true));
+   pick.addEventListener("change",()=>{ if(pick.value){ disp.value=isoToDisplay(pick.value); sync(true); } });
+   $(calId).onclick=()=>{
+    try{ if(pick.showPicker) pick.showPicker(); else { pick.focus(); pick.click(); } }
+    catch(err){ pick.focus(); pick.click(); }
+   };
+   sync(false);
+  }
+  wireDate("#bkDateDisplay","#bkDate","#bkDatePicker","#bkDateCal","#bkDateHint",true);
+  if($("#bkUntilDisplay")) wireDate("#bkUntilDisplay","#bkUntil","#bkUntilPicker","#bkUntilCal","#bkUntilHint",false);
+  $("#bkAvail").onclick=async()=>{
+   const out=$("#bkAvailOut");
+   if(!$("#bkDate").value){ out.textContent="Enter a valid booking date as dd/mm/yyyy first."; $("#bkDateDisplay").focus(); return; }
+   out.textContent="Checking…";
+   const {data,error}=await sb.rpc("get_availability",{p_date:$("#bkDate").value,
     p_duration_min:Math.round(Number($("#bkDur").value||3)*60),
     p_needed:Math.max(1,Number($("#bkNeeded").value)||1),p_buffer:Number($("#bkBuffer").value)});
   if(error){ out.textContent=error.message; return; }
@@ -677,17 +932,35 @@ async function saveBooking(ev){
  try{
   const name=$("#bkName").value.trim(), mobile=$("#bkMobile").value.replace(/\s+/g,"");
   const address=$("#bkAddress").value.trim(), postal=$("#bkPostal").value.trim();
-  const date=$("#bkDate").value, start=$("#bkStart").value;
-  const durH=Number($("#bkDur").value), end=addMins(start,Math.round(durH*60));
-  const needed=Math.max(1,Number($("#bkNeeded").value)||1);
-  const buffer=Number($("#bkBuffer").value), price=Number($("#bkPrice").value)||0;
-  const assigned=[...document.querySelectorAll(".bkCleaner:checked")].map(x=>x.value);
-  if(end<=start) throw new Error("End time must be after start (check duration).");
+   const date=$("#bkDate").value, start=$("#bkStart").value; /* hidden ISO yyyy-mm-dd */
+   if(!date) throw new Error("Enter a valid booking date as dd/mm/yyyy.");
+   const durH=Number($("#bkDur").value), end=addMins(start,Math.round(durH*60));
+   const needed=Math.max(1,Number($("#bkNeeded").value)||1);
+   const buffer=Number($("#bkBuffer").value), price=Number($("#bkPrice").value)||0;
+   const serviceKey=$("#bkService").value;
+   const service=RATE_CARD[serviceKey]?RATE_CARD[serviceKey].name:serviceKey;
+   const isSpecial=$("#bkPlan").value===SPECIAL_PLAN;
+   const planObj=isSpecial?null:RATE_CARD[serviceKey].plans.find(p=>p.id===$("#bkPlan").value);
+   const optionObj=planObj?planObj.options[Number($("#bkOption").value)||0]:null;
+   const customName=$("#bkCustomPlan").value.trim();
+   const remarks=$("#bkNotes").value.trim();
+   if(isSpecial&&!customName) throw new Error("Enter a custom plan name for Special / Outside Rate Card.");
+   if(isSpecial&&!(price>0)) throw new Error("Enter a custom price for Special / Outside Rate Card.");
+   if(isSpecial&&!(durH>0)) throw new Error("Select a custom duration for Special / Outside Rate Card.");
+   if(isSpecial&&!remarks) throw new Error("Special Remarks are required for Special / Outside Rate Card.");
+   if(!isSpecial&&(!planObj||!optionObj)) throw new Error("Select a service, plan and option.");
+   const plan=isSpecial?customName:planObj.name;
+   const optionLabel=isSpecial?SPECIAL_LABEL:optionObj[0];
+   const assigned=[...document.querySelectorAll(".bkCleaner:checked")].map(x=>x.value);
+   if(!start||!(durH>0)) throw new Error("Select a start time and duration.");
+   if(end<=start) throw new Error("End time must be after start on the same day (check start time and duration).");
   if(assigned.length<needed&&!confirm("Only "+assigned.length+" of "+needed+" required cleaners have been assigned. Would you like to continue?"))
     { busy(btn,false); return; }
   // occurrences
-  const recur=S.editBooking?"none":$("#bkRecur").value;
-  const until=S.editBooking?date:($("#bkUntil").value||date);
+   const recur=S.editBooking?"none":$("#bkRecur").value;
+   if(!S.editBooking&&$("#bkUntilDisplay").value.trim()&&!$("#bkUntil").value)
+    throw new Error("Enter Repeat Until as a valid date in dd/mm/yyyy format.");
+   const until=S.editBooking?date:($("#bkUntil").value||date); /* hidden ISO yyyy-mm-dd */
   const dates=[date];
   if(recur!=="none"){ if(until<=date) throw new Error("“Repeat until” must be after the first date.");
     const step=recur==="weekly"?7:14; let d=addDays(date,step);
@@ -705,9 +978,9 @@ async function saveBooking(ev){
   const {data:cust,error:ce}=await sb.from("customers")
     .upsert({name,mobile,address,postal},{onConflict:"mobile,postal,address"}).select().single();
   if(ce) throw ce;
-  const base={customer_id:cust.id,service:$("#bkService").value,plan:$("#bkPlan").value.trim(),
-    booking_date:date,start_time:start,end_time:end,cleaners_needed:needed,buffer_min:buffer,
-    price,address,postal,notes:$("#bkNotes").value.trim()};
+   const base={customer_id:cust.id,service,plan,option_label:optionLabel,
+     booking_date:date,start_time:start,end_time:end,cleaners_needed:needed,buffer_min:buffer,
+     price,address,postal,notes:remarks};
   if(S.editBooking){
    const {error}=await sb.from("bookings").update(base).eq("id",S.editBooking.id);
    if(error) throw error;
@@ -938,7 +1211,7 @@ function renderFinance(v){
    Please download a backup from <a href="#" id="finSettings">Settings</a> before older records reach the retention limit.</div>`:""}
  <div class="card"><h3>🎛 Finance Filters</h3>
   <div class="seg" id="finPresets">${[["7d","7 Days"],["30d","30 Days"],["3m","3 Months"],["6m","6 Months"],["12m","12 Months"],["custom","Custom"]]
-   .map(([k,l])=>`<button data-preset="${k}" class="${f.preset===k?"active":""}">${l}</button>`).join("")}</div>
+   .map(([k,l])=>`<button type="button" data-preset="${k}" class="${f.preset===k?"active":""}">${l}</button>`).join("")}</div>
   <div class="finFilters">
    <div class="field"><label class="f">From Date</label><input type="date" id="finFrom" value="${from}"><div class="hint">${fmtDateSG(from)}</div></div>
    <div class="field"><label class="f">To Date</label><input type="date" id="finTo" value="${to}"><div class="hint">${fmtDateSG(to)}</div></div>
