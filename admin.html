@@ -755,6 +755,10 @@ function renderHome(v){
  const adminCleanerNext=isAdmin()?S.cleaners.filter(c=>c.active).map(c=>({cleaner:c,
    job:nextUpcomingJob(S.bookings.filter(b=>assignedIds(b.id).includes(c.id)),now)})):[];
  v.innerHTML=`
+ ${isAdmin()&&!S.cleaners.some(c=>c.active)?`<div class="card" style="border-top-color:var(--amber)"><h3>🚀 First Setup — Add Your Cleaners</h3>
+   <p class="muted">No active cleaners have been added yet, so every website time slot currently shows as unavailable. Add each cleaner and set their working hours, then create their login account in Accounts.</p>
+   <div class="row"><button class="btn" id="setupAddCleaner">➕ Add Cleaner First</button>
+   <button class="btn ghost" id="setupAccounts">Create Cleaner Accounts</button></div></div>`:""}
  ${isCleaner()?`<div class="card nextJobCard"><div class="spread"><h3 style="margin:0">🔔 Next Upcoming Job</h3>
    ${nextJob?`<span class="countdownPill">${countdownLabel(nextJob,now)}</span>`:""}</div>
    ${nextJob?`<div class="nextJobMeta">
@@ -802,6 +806,8 @@ function renderHome(v){
   <div style="margin-top:16px">${todays.length?todays.map(b=>jobCard(b,{readonly:isCleaner()})).join("")
    :'<div class="empty">No Jobs Scheduled for Today</div>'}</div></div>`;
  $("#homeCal").onclick=()=>go("calendar");
+ const sac=$("#setupAddCleaner"); if(sac) sac.onclick=()=>go("cleaners");
+ const saa=$("#setupAccounts"); if(saa) saa.onclick=()=>go("accounts");
  const njc=$("#nextJobCalendar"); if(njc) njc.onclick=()=>{ if(nextJob) S.calDate=nextJob.booking_date; go("calendar"); };
  wireJobButtons(v);
 }
@@ -908,7 +914,7 @@ function renderBookings(v){
    <div class="checkRow">${activeCleaners.length?activeCleaners.map(c=>
     `<label class="checkChip ${preAssigned.includes(c.id)?"on":""}">
       <input type="checkbox" class="bkCleaner" value="${c.id}" ${preAssigned.includes(c.id)?"checked":""}>${esc(c.name)}</label>`).join("")
-    :'<span class="muted">No active cleaners — add them in Cleaners first.</span>'}</div></div>
+    :'<span class="muted">No active cleaners yet — please add a cleaner in Cleaners first, then create their login in Accounts. Website slots stay unavailable until then.</span>'}</div></div>
   <div class="availPanel"><label class="f">🕘 Time Slot Availability</label>
    <div id="bkAvailOut" class="small muted" aria-live="polite">Checking availability…</div>
    <div class="slotGrid" id="bkSlots" role="group" aria-label="Available time slots" aria-busy="true"></div>
@@ -1010,7 +1016,7 @@ function renderBookings(v){
     const label=slotLabel(m),row=rows?rows[label]:null;
     const ok=state==="ready"&&!!(row&&row.available);
     const small=state==="loading"?"Checking…":state==="ready"
-     ?(ok?"Available"+(row.free_cleaners!=null?" · "+row.free_cleaners+" free":""):"Blocked")
+     ?(ok?"Available"+(row.free_cleaners!=null?" · "+row.free_cleaners+" free":""):(!S.cleaners.some(c=>c.active)?"No cleaner":"Blocked"))
      :state==="nodate"?"Select date":"Unavailable";
     return `<button type="button" class="slotBtn${label===sel&&(ok||state==="loading")?" selected":""}${state==="loading"?" loading":""}"
      data-slot="${label}" aria-pressed="${label===sel}" ${ok?"":"disabled"}>${fmtTime(label)}<small>${small}</small></button>`;
@@ -1055,7 +1061,9 @@ function renderBookings(v){
     }
     renderSlots("ready",rows);
     const open=slotStarts().filter(m=>rows[slotLabel(m)]&&rows[slotLabel(m)].available).length;
-    out.textContent="Live availability for "+fmtDate(iso)+" · "+durationLabel(durMin/60)+" · "
+    out.textContent=!S.cleaners.some(c=>c.active)
+     ? "No active cleaners have been added yet — please add a cleaner first (Cleaners page). All slots are unavailable until then."
+     : "Live availability for "+fmtDate(iso)+" · "+durationLabel(durMin/60)+" · "
      +needed+" cleaner"+(needed===1?"":"s")+" · "+buffer+" mins buffer · "
      +open+" available start"+(open===1?"":"s")+".";
    }catch(err){

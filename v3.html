@@ -515,7 +515,7 @@ renderCards();renderTabs();renderPanel();syncSelects();
   box.setAttribute('aria-busy',checking?'true':'false');
   box.innerHTML=slotStarts(dur).map(function(t){
    var label=CP.fmtClock(t),ok=avail?!!avail[label]:false,selOn=label===sel&&(ok||checking);
-   var small=checking?'Checking...':avail?(ok?'Available':'Blocked'):stateMsg;
+   var small=checking?'Checking...':avail?(ok?'Available':(avail._noCleaners?'No cleaner':'Blocked')):stateMsg;
    return '<button type="button" class="slot'+(selOn?' selected':'')+(checking?' loading':'')+'" data-time="'+label+'" aria-pressed="'+selOn+'"'+(ok?'':' disabled')+'>'+label+'<small>'+small+'</small></button>';
   }).join('');
   if(!keep&&sel){el('bkTime').value='';CP.updateSummary()}
@@ -557,8 +557,10 @@ renderCards();renderTabs();renderPanel();syncSelects();
   rpc(iso,dur,needed,buffer)
   .then(function(res){
    if(token!==reqToken)return null;
-   var avail={};
-   (res||[]).forEach(function(x){avail[String(x.slot_time).slice(0,5)]=!!x.available});
+   var avail={},freeMax=0,hasFree=false;
+   (res||[]).forEach(function(x){avail[String(x.slot_time).slice(0,5)]=!!x.available;
+    if(x.free_cleaners!=null){hasFree=true;freeMax=Math.max(freeMax,Number(x.free_cleaners)||0)}});
+   avail._noCleaners=hasFree&&freeMax===0;
    if(Object.keys(avail).some(function(k){return k.slice(3)==='30'}))return avail;
    /* Older backend returns hourly starts only: derive :30 starts
       conservatively with a duration+30 call (free for [hh:00, hh:00+dur+30]
@@ -577,6 +579,7 @@ renderCards();renderTabs();renderPanel();syncSelects();
   .then(function(avail){
    if(!avail||token!==reqToken)return;
    render(dur,avail,'');
+   if(avail._noCleaners){note.textContent='No cleaners are currently available for online booking. Please WhatsApp us and our team will assist you.';return}
    note.textContent='Live availability for '+dStr+' - '+CP.fmtDuration(CP.durationMin())+
     (CP.durationMin()===null?' (checked as 3 hrs)':'')+', '+buffer+' mins buffer. '+
     'Half-hourly slots are blocked when fewer than '+needed+' cleaner'+(needed>1?'s are':' is')+
