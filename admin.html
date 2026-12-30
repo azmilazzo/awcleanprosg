@@ -203,7 +203,32 @@ h1,h2,h3,.brand b,.kpi .big,.when{font-family:"Plus Jakarta Sans",Inter,sans-ser
 .dateWrap{position:relative;display:flex;gap:8px}
 .dateWrap>input[type="text"]{flex:1;min-width:0}
 .calBtn{flex:0 0 52px;min-height:50px;border:1px solid var(--line);border-radius:13px;background:var(--card2);cursor:pointer;font-size:20px}
-.dateWrap .datePicker{position:absolute;right:0;top:0;width:52px;min-height:50px;height:50px;opacity:0;pointer-events:none;padding:0}
+.calPop{position:fixed;z-index:200;width:min(320px,calc(100vw - 24px));background:var(--bg2);border:1px solid var(--line);
+ border-radius:18px;box-shadow:var(--shadow);padding:14px;color:var(--text)}
+.calPop[hidden]{display:none}
+.calHead{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.calHead b{font-family:"Plus Jakarta Sans",Inter,sans-serif}
+.calHead button{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--card2);cursor:pointer;font-size:18px}
+.calGrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.calDow{font-size:11px;font-weight:800;color:var(--muted);padding:4px 0}
+.calDay{border:0;background:transparent;border-radius:10px;padding:9px 0;cursor:pointer;font:inherit;font-weight:700;color:var(--text)}
+.calDay:hover{background:rgba(20,216,196,.18)}
+.calDay.selected{background:linear-gradient(135deg,var(--teal),var(--blue));color:#03252b}
+.calDay.today{box-shadow:inset 0 0 0 1.5px var(--teal)}
+.calDay.other{opacity:.38}
+.calFoot{display:flex;gap:8px;margin-top:12px}
+.calFoot button{flex:1;border:1px solid var(--line);background:var(--card2);border-radius:11px;padding:10px;cursor:pointer;font-weight:750}
+.availPanel{margin-top:16px;border:1px solid var(--line);border-radius:16px;padding:16px;background:var(--card2)}
+.slotGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:12px}
+.slotBtn{border:1.5px solid var(--line);background:var(--input);border-radius:12px;padding:9px 6px;cursor:pointer;
+ font:inherit;font-weight:800;color:var(--text);line-height:1.25}
+.slotBtn small{display:block;font-weight:650;color:var(--muted);font-size:11px}
+.slotBtn:hover:not(:disabled){border-color:var(--teal)}
+.slotBtn.selected{background:linear-gradient(135deg,var(--teal),var(--blue));border-color:transparent;color:#03252b}
+.slotBtn.selected small{color:#06414d}
+.slotBtn:disabled{opacity:.45;cursor:not-allowed;text-decoration:line-through}
+.slotBtn.loading{animation:slotPulse 1s ease-in-out infinite alternate}
+@keyframes slotPulse{from{opacity:.35}to{opacity:.75}}
 .specialPanel{grid-column:1/-1;border:1px solid rgba(251,191,36,.45);background:rgba(251,191,36,.10);border-radius:16px;padding:16px}
 #bkRateHint{grid-column:1/-1;color:var(--muted);font-size:13px;line-height:1.5}
 @media(min-width:700px){.fieldWide{grid-column:span 2}}
@@ -393,7 +418,11 @@ const money = n => "S$" + Number(n||0).toLocaleString("en-SG",{minimumFractionDi
 function todayStr(d){ d = d || new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
 function parseDate(s){ const [y,m,d]=String(s).split("-").map(Number); return new Date(y,m-1,d); }
 function addDays(s,n){ const d=parseDate(s); d.setDate(d.getDate()+n); return todayStr(d); }
-function fmtDate(s){ if(!s) return "—"; return parseDate(s).toLocaleDateString("en-SG",{weekday:"short",day:"numeric",month:"short",year:"numeric"}); }
+/* All dates are displayed dd/mm/yyyy; ISO yyyy-mm-dd is backend-only. */
+function fmtDate(s){ if(!s) return "—"; return isoToDisplay(String(s).slice(0,10))||"—"; }
+function fmtWeekday(s){ if(!s) return ""; return ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][parseDate(String(s).slice(0,10)).getDay()]; }
+function fmtDateTimeDisplay(d){ if(!d||isNaN(d)) return "—";
+ return isoToDisplay(todayStr(d))+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"); }
 function fmtTime(t){ if(!t) return ""; let [h,m]=String(t).slice(0,5).split(":").map(Number);
  const ap = h>=12?"PM":"AM"; h = h%12||12; return h+":"+String(m).padStart(2,"0")+" "+ap; }
 function addMins(t,mins){ let [h,m]=String(t).slice(0,5).split(":").map(Number); let tot=h*60+m+mins;
@@ -402,7 +431,7 @@ function waLink(phone,text){ let d=String(phone||"").replace(/\D/g,""); if(d.len
  return "https://wa.me/"+d+(text?"?text="+encodeURIComponent(text):""); }
 const isAdmin = () => S.profile && ["super_admin","admin"].includes(S.profile.role);
 const roleLabel = role => ({"super_admin":"Super Administrator","admin":"Administrator","cleaner":"Cleaner"}[role]||role);
-const fmtDateSG = s => s ? parseDate(s).toLocaleDateString("en-SG",{day:"numeric",month:"short",year:"numeric"}) : "—";
+const fmtDateSG = fmtDate;
 const isCleaner = () => S.profile && S.profile.role==="cleaner";
 const cleanerName = id => (S.cleaners.find(c=>c.id===id)||{}).name || "Cleaner";
 const customerOf = b => S.customers.find(c=>c.id===b.customer_id) || {name:"Customer",mobile:""};
@@ -607,6 +636,96 @@ function backupInfo(){
 }
 function retentionCutoff(){ const d=new Date(); d.setMonth(d.getMonth()-6); return todayStr(d); }
 
+/* ================= date component (dd/mm/yyyy) =================
+   One component for every date input: masked dd/mm/yyyy text + calendar
+   popover. The hidden input keeps the ISO yyyy-mm-dd value sent to Supabase.
+   The popover lives on <body> so card overflow/backdrop-filter cannot clip it. */
+function dateFieldHTML(id,label,iso,opts){
+ opts=opts||{};
+ return `<div class="field"><label class="f" for="${id}Display">${label}</label>
+  <div class="dateWrap"><input type="text" id="${id}Display" inputmode="numeric" autocomplete="off"
+   placeholder="dd/mm/yyyy" maxlength="10" value="${isoToDisplay(iso)}"${opts.required?" required":""}
+   aria-describedby="${id}Hint">
+   <button type="button" class="calBtn" id="${id}Cal" aria-label="Open calendar" aria-haspopup="dialog">📅</button></div>
+  <input type="hidden" id="${id}" value="${esc(iso||"")}">
+  <div class="hint" id="${id}Hint">${esc(opts.hint||"Format: dd/mm/yyyy")}</div></div>`;
+}
+let datePopEl=null,datePopState=null;
+function closeDatePop(){ if(datePopEl) datePopEl.hidden=true; datePopState=null; }
+function renderDatePop(){
+ if(!datePopState) return;
+ const {cursor,iso}=datePopState,y=cursor.getFullYear(),mo=cursor.getMonth();
+ const first=new Date(y,mo,1),days=new Date(y,mo+1,0).getDate(),lead=(first.getDay()+6)%7;
+ const today=todayStr();
+ let html=`<div class="calHead"><button type="button" data-cal-nav="-1" aria-label="Previous month">‹</button>
+  <b>${String(mo+1).padStart(2,"0")}/${y}</b>
+  <button type="button" data-cal-nav="1" aria-label="Next month">›</button></div><div class="calGrid">`+
+  ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(d=>`<span class="calDow">${d}</span>`).join("");
+ for(let i=0;i<lead;i++){ const d=new Date(y,mo,i-lead+1),di=todayStr(d);
+  html+=`<button type="button" class="calDay other${di===iso?" selected":""}" data-cal-day="${di}">${d.getDate()}</button>`; }
+ for(let d=1;d<=days;d++){ const di=y+"-"+String(mo+1).padStart(2,"0")+"-"+String(d).padStart(2,"0");
+  html+=`<button type="button" class="calDay${di===iso?" selected":""}${di===today?" today":""}" data-cal-day="${di}">${d}</button>`; }
+ html+=`</div><div class="calFoot"><button type="button" data-cal-today>Today (${isoToDisplay(today)})</button>`+
+  (datePopState.required?"":`<button type="button" data-cal-clear>Clear</button>`)+`</div>`;
+ datePopEl.innerHTML=html;
+ datePopEl.querySelectorAll("[data-cal-nav]").forEach(b=>b.onclick=()=>{
+  datePopState.cursor=new Date(y,mo+Number(b.dataset.calNav),1); renderDatePop(); });
+ datePopEl.querySelectorAll("[data-cal-day]").forEach(b=>b.onclick=()=>datePopState.onPick(b.dataset.calDay));
+ const tb=datePopEl.querySelector("[data-cal-today]"); if(tb) tb.onclick=()=>datePopState.onPick(today);
+ const cb=datePopEl.querySelector("[data-cal-clear]"); if(cb) cb.onclick=()=>datePopState.onPick("");
+}
+function openDatePop(anchor,iso,required,onPick){
+ if(!datePopEl){ datePopEl=document.createElement("div"); datePopEl.className="calPop";
+  datePopEl.setAttribute("role","dialog"); datePopEl.setAttribute("aria-label","Choose date");
+  document.body.appendChild(datePopEl);
+  document.addEventListener("click",e=>{ if(datePopEl&&!datePopEl.hidden&&
+    !datePopEl.contains(e.target)&&!(datePopState&&datePopState.anchor.contains(e.target))) closeDatePop(); });
+  document.addEventListener("keydown",e=>{ if(e.key==="Escape") closeDatePop(); });
+  window.addEventListener("resize",closeDatePop);
+  window.addEventListener("scroll",e=>{ if(datePopEl&&!datePopEl.contains(e.target)) closeDatePop(); },true);
+ }
+ const base=iso?parseDate(iso):new Date();
+ datePopState={anchor,iso:iso||"",required:!!required,onPick,
+  cursor:new Date(base.getFullYear(),base.getMonth(),1)};
+ datePopEl.hidden=false; renderDatePop();
+ const r=anchor.getBoundingClientRect(),w=datePopEl.offsetWidth,h=datePopEl.offsetHeight;
+ datePopEl.style.left=Math.max(12,Math.min(r.left,window.innerWidth-w-12))+"px";
+ datePopEl.style.top=(r.bottom+h+10<=window.innerHeight?r.bottom+8:Math.max(12,r.top-h-8))+"px";
+}
+function wireDateField(id,opts){
+ opts=opts||{};
+ const disp=$("#"+id+"Display"),hid=$("#"+id),hint=$("#"+id+"Hint"),cal=$("#"+id+"Cal");
+ if(!disp||!hid) return;
+ let committed=hid.value||"";
+ function sync(normalize,commit){
+  const iso=displayToIso(disp.value);
+  hid.value=iso;
+  if(normalize&&iso) disp.value=isoToDisplay(iso);
+  const invalid=disp.value.trim()!==""&&!iso;
+  disp.setCustomValidity(invalid?"Enter a valid date as dd/mm/yyyy."
+   :(opts.required&&!iso?"Enter the date as dd/mm/yyyy.":""));
+  disp.setAttribute("aria-invalid",invalid||(opts.required&&!iso)?"true":"false");
+  hint.textContent=iso?(fmtWeekday(iso)+" · "+isoToDisplay(iso))
+   :(invalid?"Enter a valid date as dd/mm/yyyy.":(opts.hint||"Format: dd/mm/yyyy"));
+  hint.classList.toggle("errText",invalid);
+  if(commit&&iso!==committed){ committed=iso; if(opts.onChange) opts.onChange(iso); }
+  else if(commit) committed=iso;
+  return iso;
+ }
+ disp.addEventListener("input",ev=>{
+  if(!String(ev.inputType||"").startsWith("delete")) disp.value=maskDisplayDate(disp.value);
+  /* Booking availability refreshes as soon as a full valid date is typed;
+     other pages commit on blur/calendar so typing is never interrupted. */
+  sync(false,!!opts.commitOnValid);
+ });
+ disp.addEventListener("blur",()=>sync(true,true));
+ disp.addEventListener("change",()=>sync(true,true));
+ cal.onclick=()=>{ if(datePopState&&datePopState.anchor===cal.parentElement){ closeDatePop(); return; }
+  openDatePop(cal.parentElement,hid.value,opts.required,iso=>{
+   disp.value=isoToDisplay(iso); closeDatePop(); sync(true,true); disp.focus(); }); };
+ sync(false,false); committed=hid.value||"";
+}
+
 /* ================= HOME ================= */
 function renderHome(v){
  const today=todayStr(), month=today.slice(0,7);
@@ -670,7 +789,7 @@ function renderHome(v){
  </div>
  <div class="grid cols2">
   ${isAdmin()?`<div class="card"><h3>💰 Revenue — Last 7 Days</h3>
-   ${days7.map((d,i)=>`<div class="barRow"><span>${parseDate(d).toLocaleDateString("en-SG",{weekday:"short"})}</span>
+   ${days7.map((d,i)=>`<div class="barRow"><span>${fmtWeekday(d).slice(0,3)}</span>
     <div class="barTrack"><div class="barFill" style="width:${Math.round(rev7[i]/maxRev*100)}%"></div></div>
     <span>${money(rev7[i])}</span></div>`).join("")}</div>
   <div class="card"><h3>🧾 Jobs by Service</h3>
@@ -697,7 +816,7 @@ function renderCalendar(v){
  const roster=S.cleaners.filter(c=>c.active);
  v.innerHTML=`
  <div class="card"><div class="formGrid">
-  <div class="field"><label class="f">Date</label><input type="date" id="calDate" value="${S.calDate}"><div class="hint">${fmtDateSG(S.calDate)}</div></div>
+  ${dateFieldHTML("calDate","Date (dd/mm/yyyy)",S.calDate,{required:true})}
   ${isAdmin()?`<div class="field"><label class="f">Cleaner</label><select id="calCleaner">
    <option value="all">All Cleaners</option>
    ${roster.map(c=>`<option value="${c.id}" ${S.calCleaner===c.id?"selected":""}>${esc(c.name)}</option>`).join("")}
@@ -714,7 +833,7 @@ function renderCalendar(v){
  <div class="card"><h3>${fmtDate(S.calDate)} — ${day.length} Job${day.length===1?"":"s"} Scheduled</h3>
   ${day.length?`<div class="timeline">${day.map(b=>jobCard(b,{readonly:isCleaner()})).join("")}</div>`
    :'<div class="empty">No Jobs Scheduled for This Date</div>'}</div>`;
- $("#calDate").onchange=e=>{ S.calDate=e.target.value||todayStr(); render(); };
+ wireDateField("calDate",{required:true,onChange:iso=>{ if(iso){ S.calDate=iso; render(); } }});
  const cc=$("#calCleaner"); if(cc) cc.onchange=e=>{ S.calCleaner=e.target.value; render(); };
  v.querySelectorAll("[data-jump]").forEach(b=>b.onclick=()=>{
   S.calDate=b.dataset.jump==="today"?todayStr():addDays(S.calDate,Number(b.dataset.jump)); render(); });
@@ -767,12 +886,7 @@ function renderBookings(v){
       <input id="bkCustomPlan" value="${esc(casc.customName)}" placeholder="For Example: Whole-Unit Deep Clean, Agreed Package"></div>
      <div class="hint">Enter the custom price and custom duration below. Special Remarks are required for Special / Outside Rate Card bookings.</div></div>
     <div id="bkRateHint"></div>
-    <div class="field"><label class="f" for="bkDateDisplay">Booking Date (dd/mm/yyyy) *</label>
-     <div class="dateWrap"><input type="text" id="bkDateDisplay" inputmode="numeric" autocomplete="off" placeholder="dd/mm/yyyy" value="${isoToDisplay(bookingIso)}">
-      <button type="button" class="calBtn" id="bkDateCal" aria-label="Open calendar">📅</button>
-      <input type="date" class="datePicker" id="bkDatePicker" tabindex="-1" aria-hidden="true" value="${bookingIso}"></div>
-     <input type="hidden" id="bkDate" value="${bookingIso}">
-     <div class="hint" id="bkDateHint">${fmtDateSG(bookingIso)}</div></div>
+    ${dateFieldHTML("bkDate","Booking Date (dd/mm/yyyy) *",bookingIso,{required:true})}
     <div class="field"><label class="f" for="bkStart">Start Time *</label><select id="bkStart">
      ${startTimeOptions(startVal).map(x=>`<option value="${x}" ${x===startVal?"selected":""}>${x} (${fmtTime(x)})</option>`).join("")}</select></div>
     <div class="field"><label class="f" for="bkDur"><span id="bkDurLabel">${casc.special?"Custom Duration (Hours) *":"Duration (Hours) *"}</span></label><select id="bkDur">
@@ -786,12 +900,7 @@ function renderBookings(v){
    ${e?"":`<div class="field"><label class="f">Recurring</label><select id="bkRecur">
      <option value="none">One-time</option><option value="weekly">Weekly</option>
      <option value="fortnightly">Fortnightly</option></select></div>
-    <div class="field"><label class="f" for="bkUntilDisplay">Repeat Until (dd/mm/yyyy)</label>
-     <div class="dateWrap"><input type="text" id="bkUntilDisplay" inputmode="numeric" autocomplete="off" placeholder="dd/mm/yyyy" value="">
-      <button type="button" class="calBtn" id="bkUntilCal" aria-label="Open calendar">📅</button>
-      <input type="date" class="datePicker" id="bkUntilPicker" tabindex="-1" aria-hidden="true" value=""></div>
-     <input type="hidden" id="bkUntil" value="">
-     <div class="hint" id="bkUntilHint">Format: dd/mm/yyyy — only needed if recurring</div></div>`}
+    ${dateFieldHTML("bkUntil","Repeat Until (dd/mm/yyyy)","",{hint:"Format: dd/mm/yyyy — only needed if recurring"})}`}
   </div>
   <div class="field" style="margin-top:16px"><label class="f">Assign Cleaners (Availability Checked)</label>
    <div class="checkRow">${activeCleaners.length?activeCleaners.map(c=>
@@ -800,9 +909,12 @@ function renderBookings(v){
     :'<span class="muted">No active cleaners — add them in Cleaners first.</span>'}</div></div>
    <div class="field" style="margin-top:14px"><label class="f" for="bkNotes">Special Remarks<span id="bkNotesReq" class="${casc.special?"":"hidden"}"> * (Required for Special / Outside Rate Card)</span></label>
     <textarea id="bkNotes" placeholder="Special remarks, access, pets, priorities…" ${casc.special?"required":""}>${esc(e?e.notes:"")}</textarea></div>
-  <div class="row" style="margin-top:16px">
-   <button class="btn ghost" type="button" id="bkAvail">🕘 Check Time Slot Availability</button>
-   <span id="bkAvailOut" class="small muted"></span></div>
+  <div class="availPanel"><label class="f">🕘 Time Slot Availability</label>
+   <div id="bkAvailOut" class="small muted" aria-live="polite">Checking availability…</div>
+   <div class="slotGrid" id="bkSlots" role="group" aria-label="Available time slots" aria-busy="true"></div>
+   <div class="hint">Half-hourly start times (09:00–21:00) update automatically when the date, service, plan,
+    option, duration, cleaners or buffer changes. Tap an available slot to set the start time.
+    Blocked slots do not have enough cleaners free for the full duration plus buffer.</div></div>
   <div class="row" style="margin-top:16px">
    <button class="btn" type="submit" id="bkSave">${e?"💾 Save Changes":"✅ Create Booking"}</button>
    ${e?'<button class="btn ghost" type="button" id="bkCancelEdit">Cancel Editing</button>':""}
@@ -816,7 +928,8 @@ function renderBookings(v){
    </select></div></div>
   ${list.length?list.map(b=>jobCard(b,{showDate:true})).join(""):'<div class="empty">No Bookings Match the Selected Filters</div>'}
  </div>`;
- v.querySelectorAll(".bkCleaner").forEach(cb=>cb.onchange=()=>cb.closest(".checkChip").classList.toggle("on",cb.checked));
+ v.querySelectorAll(".bkCleaner").forEach(cb=>cb.onchange=()=>{
+   cb.closest(".checkChip").classList.toggle("on",cb.checked); scheduleAvail(); });
  const ce=$("#bkCancelEdit"); if(ce) ce.onclick=()=>{ S.editBooking=null; render(); };
  $("#bkSearch").oninput=e2=>{ S.bookSearch=e2.target.value; const pos=e2.target.selectionStart;
    render(); const n=$("#bkSearch"); n.focus(); n.setSelectionRange(pos,pos); };
@@ -872,57 +985,90 @@ function renderBookings(v){
    }
    updateEnd();
   }
-  bkServiceEl.onchange=()=>{ fillPlans(RATE_CARD[bkServiceEl.value].plans[0].id); fillOptions(0); syncCascadeUI(true); };
+  bkServiceEl.onchange=()=>{ fillPlans(RATE_CARD[bkServiceEl.value].plans[0].id); fillOptions(0); syncCascadeUI(true); scheduleAvail(); };
   bkPlanEl.onchange=()=>{
-   if(bkPlanEl.value===SPECIAL_PLAN){ fillOptions(0); $("#bkPrice").value=""; syncCascadeUI(false); $("#bkCustomPlan").focus(); }
-   else{ fillOptions(0); syncCascadeUI(true); }
+   if(bkPlanEl.value===SPECIAL_PLAN){ fillOptions(0); $("#bkPrice").value=""; syncCascadeUI(false); scheduleAvail(); $("#bkCustomPlan").focus(); }
+   else{ fillOptions(0); syncCascadeUI(true); scheduleAvail(); }
   };
-  bkOptionEl.onchange=()=>syncCascadeUI(true);
-  $("#bkStart").onchange=updateEnd;
-  $("#bkDur").onchange=updateEnd;
+  bkOptionEl.onchange=()=>{ syncCascadeUI(true); scheduleAvail(); };
+  $("#bkStart").onchange=()=>{ updateEnd(); renderSlots(lastAvailState,lastAvailRows); };
+  $("#bkDur").onchange=()=>{ updateEnd(); scheduleAvail(); };
+  $("#bkNeeded").addEventListener("input",scheduleAvail);
+  $("#bkNeeded").addEventListener("change",scheduleAvail);
+  $("#bkBuffer").addEventListener("change",scheduleAvail);
   fillPlans(casc.plan); fillOptions(casc.option); syncCascadeUI(false);
-  function wireDate(displayId,hiddenId,pickerId,calId,hintId,required){
-   const disp=$(displayId),hid=$(hiddenId),pick=$(pickerId),hint=$(hintId);
-   function sync(normalize){
-    const iso=displayToIso(disp.value);
-    hid.value=iso; pick.value=iso;
-    if(normalize&&iso) disp.value=isoToDisplay(iso);
-    const invalid=disp.value.trim()!==""&&!iso;
-    disp.setCustomValidity(invalid?"Enter a valid date as dd/mm/yyyy."
-     :(required&&!iso?"Enter the booking date as dd/mm/yyyy.":""));
-    hint.textContent=iso?fmtDateSG(iso)
-     :(invalid?"Enter a valid date as dd/mm/yyyy."
-      :(required?"Format: dd/mm/yyyy":"Format: dd/mm/yyyy — only needed if recurring"));
-    hint.classList.toggle("errText",invalid);
-    return iso;
-   }
-   disp.addEventListener("input",ev=>{
-    if(!String(ev.inputType||"").startsWith("delete")) disp.value=maskDisplayDate(disp.value);
-    sync(false);
-   });
-   disp.addEventListener("blur",()=>sync(true));
-   disp.addEventListener("change",()=>sync(true));
-   pick.addEventListener("change",()=>{ if(pick.value){ disp.value=isoToDisplay(pick.value); sync(true); } });
-   $(calId).onclick=()=>{
-    try{ if(pick.showPicker) pick.showPicker(); else { pick.focus(); pick.click(); } }
-    catch(err){ pick.focus(); pick.click(); }
-   };
-   sync(false);
+  /* ---- automatic half-hourly availability (no manual check) ---- */
+  let availToken=0,availTimer=null,lastAvailState="loading",lastAvailRows=null;
+  function slotStarts(){ const out=[]; for(let m=540;m<=1230;m+=30) out.push(m); return out; }
+  function slotLabel(m){ return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0"); }
+  function renderSlots(state,rows){
+   lastAvailState=state; lastAvailRows=rows;
+   const box=$("#bkSlots"); if(!box) return;
+   box.setAttribute("aria-busy",state==="loading"?"true":"false");
+   const sel=$("#bkStart")?$("#bkStart").value:"";
+   box.innerHTML=slotStarts().map(m=>{
+    const label=slotLabel(m),row=rows?rows[label]:null;
+    const ok=state==="ready"&&!!(row&&row.available);
+    const small=state==="loading"?"Checking…":state==="ready"
+     ?(ok?"Available"+(row.free_cleaners!=null?" · "+row.free_cleaners+" free":""):"Blocked")
+     :state==="nodate"?"Select date":"Unavailable";
+    return `<button type="button" class="slotBtn${label===sel&&(ok||state==="loading")?" selected":""}${state==="loading"?" loading":""}"
+     data-slot="${label}" aria-pressed="${label===sel}" ${ok?"":"disabled"}>${fmtTime(label)}<small>${small}</small></button>`;
+   }).join("");
+   box.querySelectorAll("[data-slot]:not(:disabled)").forEach(b=>b.onclick=()=>{
+    $("#bkStart").value=b.dataset.slot; updateEnd(); renderSlots(lastAvailState,lastAvailRows); });
   }
-  wireDate("#bkDateDisplay","#bkDate","#bkDatePicker","#bkDateCal","#bkDateHint",true);
-  if($("#bkUntilDisplay")) wireDate("#bkUntilDisplay","#bkUntil","#bkUntilPicker","#bkUntilCal","#bkUntilHint",false);
-  $("#bkAvail").onclick=async()=>{
-   const out=$("#bkAvailOut");
-   if(!$("#bkDate").value){ out.textContent="Enter a valid booking date as dd/mm/yyyy first."; $("#bkDateDisplay").focus(); return; }
-   out.textContent="Checking…";
-   const {data,error}=await sb.rpc("get_availability",{p_date:$("#bkDate").value,
-    p_duration_min:Math.round(Number($("#bkDur").value||3)*60),
-    p_needed:Math.max(1,Number($("#bkNeeded").value)||1),p_buffer:Number($("#bkBuffer").value)});
-  if(error){ out.textContent=error.message; return; }
-  const open=(data||[]).filter(r=>r.available);
-  out.innerHTML=open.length?("✅ Free starts: "+open.map(r=>fmtTime(r.slot_time)+" ("+r.free_cleaners+" free)").join(" · "))
-    :"❌ No slot fits that duration/cleaner count on this date.";
- };
+  function scheduleAvail(){
+   clearTimeout(availTimer);
+   availTimer=setTimeout(()=>refreshAvail(),250);
+  }
+  async function refreshAvail(){
+   const out=$("#bkAvailOut"),box=$("#bkSlots");
+   if(!out||!box||!out.isConnected) return; /* stale render (e.g. search typing) */
+   const token=++availToken;
+   const iso=$("#bkDate").value,durMin=Math.round((Number($("#bkDur").value)||3)*60);
+   const assigned=document.querySelectorAll(".bkCleaner:checked").length;
+   const needed=Math.max(1,Number($("#bkNeeded").value)||1,assigned);
+   const buffer=Number($("#bkBuffer").value);
+   if(!iso){ renderSlots("nodate",null);
+    out.textContent="Enter a valid booking date as dd/mm/yyyy to see available time slots."; return; }
+   renderSlots("loading",null);
+   out.innerHTML='<span class="spin"></span> Checking availability for '+fmtDate(iso)+"…";
+   try{
+    const rpc=async d=>{ const {data,error}=await sb.rpc("get_availability",
+      {p_date:iso,p_duration_min:d,p_needed:needed,p_buffer:buffer});
+     if(error) throw error; return data||[]; };
+    const rows={};
+    (await rpc(durMin)).forEach(r=>rows[String(r.slot_time).slice(0,5)]=
+     {available:!!r.available,free_cleaners:r.free_cleaners});
+    if(token!==availToken||!out.isConnected) return;
+    if(!Object.keys(rows).some(k=>k.endsWith(":30"))){
+     /* Older backend returns hourly starts only: derive :30 starts
+        conservatively (free for duration+30 from the hour ⇒ free at :30),
+        so a half-hour slot is never over-booked. */
+     const ext={};
+     (await rpc(durMin+30)).forEach(r=>ext[String(r.slot_time).slice(0,5)]=
+      {available:!!r.available,free_cleaners:r.free_cleaners});
+     if(token!==availToken||!out.isConnected) return;
+     slotStarts().forEach(m=>{ const label=slotLabel(m);
+      if(!(label in rows)) rows[label]=ext[slotLabel(m-30)]||{available:false,free_cleaners:0}; });
+    }
+    renderSlots("ready",rows);
+    const open=slotStarts().filter(m=>rows[slotLabel(m)]&&rows[slotLabel(m)].available).length;
+    out.textContent="Live availability for "+fmtDate(iso)+" · "+durationLabel(durMin/60)+" · "
+     +needed+" cleaner"+(needed===1?"":"s")+" · "+buffer+" mins buffer · "
+     +open+" available start"+(open===1?"":"s")+".";
+   }catch(err){
+    if(token!==availToken||!out.isConnected) return;
+    renderSlots("error",null);
+    out.textContent="Could not check availability: "+(err.message||err)
+     +" Slots refresh automatically when the booking details change.";
+   }
+  }
+  wireDateField("bkDate",{required:true,commitOnValid:true,onChange:()=>scheduleAvail()});
+  if($("#bkUntilDisplay")) wireDateField("bkUntil",
+   {hint:"Format: dd/mm/yyyy — only needed if recurring"});
+  refreshAvail();
  $("#bkForm").addEventListener("submit",saveBooking);
  wireJobButtons(v);
 }
@@ -995,9 +1141,9 @@ async function saveBooking(ev){
    const rows=dates.map(d=>({...base,booking_date:d,status:"confirmed",series_id:seriesId,created_by:S.user.id}));
    const {data:created,error}=await sb.from("bookings").insert(rows).select();
    if(error) throw error;
-   if(assigned.length){ const links=[];
-     created.forEach(b=>assigned.forEach(cid=>links.push({booking_id:b.id,cleaner_id:cid})));
-     const {error:e2}=await sb.from("booking_cleaners").insert(links); if(e2) throw e2; }
+   if(assigned.length){ const assignments=[];
+     created.forEach(b=>assigned.forEach(cid=>assignments.push({booking_id:b.id,cleaner_id:cid})));
+     const {error:e2}=await sb.from("booking_cleaners").insert(assignments); if(e2) throw e2; }
    toast(created.length+" booking"+(created.length===1?" has":"s have")+" been created successfully.");
   }
   await loadAll(); render();
@@ -1051,8 +1197,8 @@ function renderCleaners(v){
   <form id="leaveForm"><div class="formGrid">
    <div class="field"><label class="f">Cleaner</label><select id="lvCleaner">
     ${S.cleaners.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join("")}</select></div>
-   <div class="field"><label class="f">Leave Start Date</label><input type="date" id="lvFrom" required value="${todayStr()}"><div class="hint">${fmtDateSG(todayStr())}</div></div>
-   <div class="field"><label class="f">Leave End Date</label><input type="date" id="lvTo" required value="${todayStr()}"><div class="hint">${fmtDateSG(todayStr())}</div></div>
+   ${dateFieldHTML("lvFrom","Leave Start Date (dd/mm/yyyy)",todayStr(),{required:true})}
+   ${dateFieldHTML("lvTo","Leave End Date (dd/mm/yyyy)",todayStr(),{required:true})}
    <div class="field"><label class="f">Reason</label><input id="lvReason" placeholder="For Example: Annual Leave or Medical Leave"></div>
   </div><button class="btn" style="margin-top:14px" id="lvSave" type="submit">➕ Add Leave Record</button></form>
   <div style="margin-top:16px">${S.leave.length?S.leave.map(l=>`<div class="job">
@@ -1081,7 +1227,7 @@ function renderCleaners(v){
   const {error}=e?await sb.from("cleaners").update(payload).eq("id",e.id)
                  :await sb.from("cleaners").insert(payload);
   if(error){ busy(btn,false); return toast(error.message,true); }
-  toast("The cleaner record has been saved successfully."); S.editCleaner=null; await loadAll(); render();
+  toast("The cleaner has been saved successfully."); S.editCleaner=null; await loadAll(); render();
  });
  v.querySelectorAll("[data-edit-cleaner]").forEach(b=>b.onclick=()=>{
    S.editCleaner=S.cleaners.find(c=>c.id===b.dataset.editCleaner); render();
@@ -1092,9 +1238,12 @@ function renderCleaners(v){
    const {error}=await sb.from("cleaners").update({active:!c.active}).eq("id",c.id);
    if(error) return toast(error.message,true);
    toast(c.name+" has been "+(c.active?"deactivated":"activated")+" successfully."); await loadAll(); render(); });
+ wireDateField("lvFrom",{required:true});
+ wireDateField("lvTo",{required:true});
  $("#leaveForm").addEventListener("submit",async ev=>{
   ev.preventDefault(); const btn=$("#lvSave"); busy(btn,true);
-  const from=$("#lvFrom").value,to=$("#lvTo").value;
+  const from=$("#lvFrom").value,to=$("#lvTo").value; /* hidden ISO yyyy-mm-dd */
+  if(!from||!to){ busy(btn,false); return toast("Enter the leave dates as dd/mm/yyyy.",true); }
   if(to<from){ busy(btn,false); return toast("The leave end date cannot be earlier than the start date.",true); }
   const {error}=await sb.from("cleaner_leave").insert({cleaner_id:$("#lvCleaner").value,
     date_from:from,date_to:to,reason:$("#lvReason").value.trim()});
@@ -1167,10 +1316,10 @@ function renderFinance(v){
  const buckets=[];
  if(mode==="month"){ let d=from.slice(0,7)+"-01"; const end=to.slice(0,7)+"-01";
    while(d<=end){ const dt=parseDate(d); buckets.push({key:d.slice(0,7),
-     label:dt.toLocaleDateString("en-SG",{month:"short",year:"2-digit"}),rev:0,jobs:0});
+     label:isoToDisplay(d),rev:0,jobs:0});
      dt.setMonth(dt.getMonth()+1); d=todayStr(dt); } }
  else { const step=mode==="day"?1:7; for(let d=from;d<=to;d=addDays(d,step))
-   buckets.push({key:d,label:parseDate(d).toLocaleDateString("en-SG",{day:"numeric",month:"short"}),rev:0,jobs:0}); }
+   buckets.push({key:d,label:isoToDisplay(d),rev:0,jobs:0}); }
  revRows.forEach(b=>{ let bk;
    if(mode==="month") bk=buckets.find(x=>x.key===b.booking_date.slice(0,7));
    else if(mode==="day") bk=buckets.find(x=>x.key===b.booking_date);
@@ -1190,7 +1339,7 @@ function renderFinance(v){
   <polygon points="${area}" fill="rgba(20,216,196,.18)"/>
   <polyline points="${pts}" fill="none" stroke="#14d8c4" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
   ${buckets.map((b,i)=>`<circle cx="${X(i)}" cy="${Y(b.rev)}" r="4" fill="#38bdf8" stroke="#fff" stroke-width="1.5"><title>${esc(b.label)}: ${money(b.rev)}, ${b.jobs} jobs</title></circle>
-   ${(buckets.length<=16||i%Math.ceil(buckets.length/12)===0)?`<text x="${X(i)}" y="${H-18}" text-anchor="middle" font-size="11" fill="currentColor" opacity=".7">${esc(b.label)}</text>`:""}`).join("")}
+   ${(buckets.length<=8||i%Math.ceil(buckets.length/8)===0)?`<text x="${X(i)}" y="${H-18}" text-anchor="middle" font-size="11" fill="currentColor" opacity=".7">${esc(b.label)}</text>`:""}`).join("")}
  </svg></div><div class="row small muted"><span>● Revenue by ${mode==="day"?"Day":mode==="week"?"Week":"Month"}</span><span>▮ Number of Jobs</span><span>${fmtDate(from)} → ${fmtDate(to)}</span></div>`;
  /* service donut + cleaner bars + loyal */
  const byService={},byCleaner={},byCust={};
@@ -1213,8 +1362,8 @@ function renderFinance(v){
   <div class="seg" id="finPresets">${[["7d","7 Days"],["30d","30 Days"],["3m","3 Months"],["6m","6 Months"],["12m","12 Months"],["custom","Custom"]]
    .map(([k,l])=>`<button type="button" data-preset="${k}" class="${f.preset===k?"active":""}">${l}</button>`).join("")}</div>
   <div class="finFilters">
-   <div class="field"><label class="f">From Date</label><input type="date" id="finFrom" value="${from}"><div class="hint">${fmtDateSG(from)}</div></div>
-   <div class="field"><label class="f">To Date</label><input type="date" id="finTo" value="${to}"><div class="hint">${fmtDateSG(to)}</div></div>
+   ${dateFieldHTML("finFrom","From Date (dd/mm/yyyy)",from,{required:true})}
+   ${dateFieldHTML("finTo","To Date (dd/mm/yyyy)",to,{required:true})}
    <div class="field"><label class="f">Service</label><select id="finService"><option value="all">All Services</option>
     ${services.map(s=>`<option ${f.service===s?"selected":""}>${esc(s)}</option>`).join("")}</select></div>
    <div class="field"><label class="f">Cleaner</label><select id="finCleaner"><option value="all">All Cleaners</option>
@@ -1254,19 +1403,19 @@ function renderFinance(v){
     <tbody>${top.map(s=>`<tr><td><b>${esc(s.cust.name)}</b> ${loyalBadge(s.n)}</td><td>${s.n}</td><td>${money(s.spent)}</td></tr>`).join("")}</tbody></table></div>`
     :'<div class="empty">No Completed Jobs Recorded for the Selected Filters</div>'}</div>
   <div class="card"><h3>📥 Monthly Report and Archive</h3>
-   <div class="field"><label class="f">Month</label><input type="month" id="finMonth" value="${S.finMonth}"></div>
+   ${dateFieldHTML("finMonthDate","Month — Pick Any Date (dd/mm/yyyy)",S.finMonth+"-01",{required:true,hint:"Report covers the whole month of the picked date."})}
    <p class="muted small">The monthly report includes bookings of all statuses for the selected month. The filtered export above applies all selected filters.</p>
    <button class="btn ghost" id="finDownload">⬇ Download Monthly Report (Excel CSV)</button>
    ${S.summaries.length?`<h3 style="margin-top:22px">🗄 Archived Monthly Summaries</h3>
     <div class="tableWrap"><table><thead><tr><th>Month</th><th>Revenue</th><th>Jobs</th></tr></thead><tbody>
-    ${S.summaries.map(s=>`<tr><td>${esc(String(s.month).slice(0,7))}</td><td>${money(s.revenue)}</td><td>${s.jobs}</td></tr>`).join("")}
+    ${S.summaries.map(s=>`<tr><td>${esc(fmtDate(String(s.month).slice(0,10)))}</td><td>${money(s.revenue)}</td><td>${s.jobs}</td></tr>`).join("")}
     </tbody></table></div>`:""}
   </div>
  </div>`;
  const rerender=()=>renderFinance(v);
  document.querySelectorAll("#finPresets button").forEach(b=>b.onclick=()=>{f.preset=b.dataset.preset;rerender();});
- $("#finFrom").onchange=e=>{f.preset="custom";f.from=e.target.value;f.to=$("#finTo").value;rerender();};
- $("#finTo").onchange=e=>{f.preset="custom";f.to=e.target.value;f.from=$("#finFrom").value;rerender();};
+ wireDateField("finFrom",{required:true,onChange:iso=>{ if(iso){f.preset="custom";f.from=iso;f.to=$("#finTo").value;rerender();} }});
+ wireDateField("finTo",{required:true,onChange:iso=>{ if(iso){f.preset="custom";f.to=iso;f.from=$("#finFrom").value;rerender();} }});
  $("#finService").onchange=e=>{f.service=e.target.value;rerender();};
  $("#finCleaner").onchange=e=>{f.cleaner=e.target.value;rerender();};
  $("#finStatus").onchange=e=>{f.status=e.target.value;rerender();};
@@ -1276,13 +1425,14 @@ function renderFinance(v){
  const exportRows=(list,name)=>{ if(!list.length)return toast("No bookings are available for export.",true);
   const sorted=[...list].sort((a,b)=>(a.booking_date+a.start_time).localeCompare(b.booking_date+b.start_time));
   download(name,toCSV([["Date","Start","End","Customer","Mobile","Service","Plan","Cleaners","Address","Postal","Price (S$)","Status","Notes"],
-   ...sorted.map(b=>{const c=customerOf(b);return [b.booking_date,String(b.start_time).slice(0,5),String(b.end_time).slice(0,5),
+   ...sorted.map(b=>{const c=customerOf(b);return [fmtDate(b.booking_date),String(b.start_time).slice(0,5),String(b.end_time).slice(0,5),
     c.name,c.mobile,b.service,b.plan,assignedIds(b.id).map(cleanerName).join("; "),b.address,b.postal,
     Number(b.price||0).toFixed(2),b.status,b.notes];})]));
   toast("The report has been downloaded successfully ("+sorted.length+" records)."); };
  $("#finExport").onclick=()=>exportRows(rows,`cleanpro-finance-${from}-to-${to}.csv`);
  const fs=$("#finSettings"); if(fs)fs.onclick=e=>{e.preventDefault();go("settings");};
- $("#finMonth").onchange=e=>{S.finMonth=e.target.value||todayStr().slice(0,7);};
+ wireDateField("finMonthDate",{required:true,hint:"Report covers the whole month of the picked date.",
+  onChange:iso=>{ if(iso) S.finMonth=iso.slice(0,7); }});
  $("#finDownload").onclick=()=>exportRows(S.bookings.filter(b=>b.booking_date.startsWith(S.finMonth)),
    "cleanpro-report-"+S.finMonth+".csv");
 }
@@ -1299,6 +1449,26 @@ async function manageUser(payload){
  if(!res.ok) throw new Error(body.error||("The request could not be completed ("+res.status+")."));
  return body;
 }
+/* Cleaner profile is set up automatically behind the scenes: reuse an
+   existing active cleaner with the same name who has no account yet
+   (keeping their hours and jobs), otherwise create one with the usual
+   Mon-Sat 9-21 hours. No manual matching step for the admin. */
+async function ensureCleanerProfile(name){
+ const wanted=String(name||"").trim();
+ const existing=S.cleaners.find(c=>c.active&&
+  c.name.trim().toLowerCase()===wanted.toLowerCase()&&
+  !S.profiles.some(pr=>pr.cleaner_id===c.id));
+ if(existing) return {id:existing.id,created:false};
+ const {data,error}=await sb.from("cleaners").insert({name:wanted,phone:"",skills:"",
+  notes:"",active:true,
+  hours:{mon:[9,21],tue:[9,21],wed:[9,21],thu:[9,21],fri:[9,21],sat:[9,21],sun:null}})
+  .select().single();
+ if(error) throw error;
+ return {id:data.id,created:true};
+}
+async function removeAutoCleanerProfile(auto){
+ if(auto&&auto.created) await sb.from("cleaners").delete().eq("id",auto.id);
+}
 function renderAccounts(v){
  $("#pageSub").textContent="User Accounts for Administrators, Super Administrators and Cleaners";
  v.innerHTML=`
@@ -1308,13 +1478,12 @@ function renderAccounts(v){
    <div class="field"><label class="f">Display Name</label><input id="accName" placeholder="Enter Full Name"></div>
    <div class="field"><label class="f">Role</label><select id="accRole">
      <option value="cleaner">Cleaner</option><option value="admin">Administrator</option><option value="super_admin">Super Administrator</option></select></div>
-   <div class="field"><label class="f">Linked Cleaner Record</label><select id="accCleaner">
-     <option value="">No Linked Cleaner Record</option>
-     ${S.cleaners.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join("")}</select></div>
    <div class="field"><label class="f">Temporary Password * (Minimum 8 Characters)</label>
      <input id="accPass" required placeholder="The user will be required to change this password at first sign-in"></div>
   </div>
-  <p class="muted small">Administrator and Super Administrator accounts have the same access. Cleaner accounts can view only their own schedule; link the relevant cleaner record so assigned jobs are displayed.</p>
+  <p class="muted small" id="accHint">Administrator and Super Administrator accounts have the same access.
+   For a Cleaner account, just enter the username, name and temporary password — the cleaner profile is
+   set up automatically and the cleaner will see only their own schedule.</p>
   <button class="btn" id="accCreate" type="submit">🔑 Create User Account</button></form>
  <div class="card"><h3>🔑 User Accounts (${S.profiles.length})</h3>
   ${S.profiles.length?S.profiles.map(p=>`<div class="job">
@@ -1322,7 +1491,9 @@ function renderAccounts(v){
      <span><span class="badge b-teal">${esc(roleLabel(p.role))}</span>
      ${p.active?'<span class="badge b-completed">Active</span>':'<span class="badge b-cancelled">Deactivated</span>'}
      ${p.must_change?'<span class="badge b-gold">Temporary Password</span>':""}</span></div>
-    <div class="meta">@${esc(p.username)}${p.cleaner_id?" · Linked Cleaner: "+esc(cleanerName(p.cleaner_id)):""}</div>
+    <div class="meta">@${esc(p.username)}${p.role==="cleaner"?(p.cleaner_id?" · Cleaner profile ready":" · Cleaner profile not set up yet"):""}</div>
+    ${p.role==="cleaner"&&!p.cleaner_id?`<div class="row" style="margin-top:10px">
+      <button class="btn small" data-setup-profile="${p.id}">✨ Set Up Cleaner Profile</button></div>`:""}
     ${p.id!==S.user.id?`<div class="row" style="margin-top:10px">
       <button class="btn ghost small" data-reset="${p.id}" data-name="${esc(p.username)}">↻ Reset Password</button>
       <button class="btn ${p.active?"danger":""} small" data-toggle-acc="${p.id}" data-active="${p.active}">
@@ -1331,13 +1502,31 @@ function renderAccounts(v){
    </div>`).join(""):'<div class="empty">No User Accounts Found</div>'}</div>`;
  $("#accForm").addEventListener("submit",async ev=>{
   ev.preventDefault(); const btn=$("#accCreate"); busy(btn,true);
+  const role=$("#accRole").value,username=$("#accUser").value.trim().toLowerCase();
+  const name=$("#accName").value.trim()||username;
+  let auto=null;
   try{
-   await manageUser({action:"create",username:$("#accUser").value.trim().toLowerCase(),
-     name:$("#accName").value.trim(),role:$("#accRole").value,
-     cleaner_id:$("#accCleaner").value||null,password:$("#accPass").value});
-   toast("The user account has been created successfully. Please share the temporary password securely.");
+   if(role==="cleaner") auto=await ensureCleanerProfile(name);
+   try{
+    await manageUser({action:"create",username,name,role,
+      cleaner_id:auto?auto.id:null,password:$("#accPass").value});
+   }catch(err){ await removeAutoCleanerProfile(auto); throw err; }
+   toast(role==="cleaner"
+    ?"Cleaner account created and profile set up automatically. Please share the temporary password securely."
+    :"The user account has been created successfully. Please share the temporary password securely.");
    await loadAll(); render();
   }catch(err){ toast(err.message,true); busy(btn,false); }
+ });
+ v.querySelectorAll("[data-setup-profile]").forEach(b=>b.onclick=async()=>{
+  const profile=S.profiles.find(x=>x.id===b.dataset.setupProfile); if(!profile) return;
+  busy(b,true); let auto=null;
+  try{
+   auto=await ensureCleanerProfile(profile.name||profile.username);
+   const {error}=await sb.from("profiles").update({cleaner_id:auto.id}).eq("id",profile.id);
+   if(error) throw error;
+   toast("Cleaner profile set up automatically for "+(profile.name||profile.username)+".");
+   await loadAll(); render();
+  }catch(err){ await removeAutoCleanerProfile(auto); toast(err.message,true); busy(b,false); }
  });
  v.querySelectorAll("[data-reset]").forEach(b=>b.onclick=async()=>{
   const pw=prompt("Enter a new temporary password for @"+b.dataset.name+" (minimum 8 characters):");
@@ -1375,20 +1564,20 @@ function renderSettings(v){
    <div class="hint">${oldest?"Oldest Record: "+fmtDateSG(oldest):"No Records Available"}</div></div>
   <div class="card kpi" style="border-top-color:${bk.recent?"var(--teal)":"var(--amber)"}">
    <div class="label">💾 Last Backup Downloaded</div><div class="big" style="font-size:24px">
-   ${bk.last?bk.last.toLocaleDateString("en-SG",{day:"numeric",month:"short",year:"numeric"}):"Never"}</div>
+   ${bk.last?fmtDate(todayStr(bk.last)):"Never"}</div>
    <div class="hint">${bk.last?bk.daysSince+" Days Ago · Next Backup Due in "+bk.dueIn+" Days":"Please Download a Backup Below"}</div></div>
  </div>
  <div class="card"><h3>💾 Download Full Data Backup</h3>
   <p class="muted">This will download three Excel CSV files covering bookings, customers and cleaners, and record the backup in the system. Please store the files securely. Your browser may request permission for multiple downloads.</p>
   <button class="btn" id="bkDownload">⬇ Download Full Backup (3 Excel CSV Files)</button>
   ${S.backups.length?`<div class="small muted" style="margin-top:14px">Recent Backups: ${
-    S.backups.slice(0,5).map(b=>new Date(b.created_at).toLocaleString("en-SG")).join(" · ")}</div>`:""}
+    S.backups.slice(0,5).map(b=>fmtDateTimeDisplay(new Date(b.created_at))).join(" · ")}</div>`:""}
  </div>
  <div class="card"><h3>🗑 Six-Month Record Retention</h3>
   <div class="alert ${bk.recent?"teal":""}">${bk.recent
     ?"✅ A backup was downloaded within the last 30 days. Record deletion is available."
     :"⏸ <b>Record Deletion Is Paused:</b> No backup has been downloaded within the last 30 days. Please download a backup first. Older records will not be deleted without a recent backup."}</div>
-  <p class="muted">This will permanently delete <b>${old.length}</b> completed and cancelled bookings dated before ${fmtDateSG(cutoff)}. Monthly revenue totals will be archived first to preserve the financial history. Customer and cleaner records will not be deleted, and confirmed upcoming bookings will not be affected.</p>
+  <p class="muted">This will permanently delete <b>${old.length}</b> completed and cancelled bookings dated before ${fmtDateSG(cutoff)}. Monthly revenue totals will be archived first to preserve the financial history. Customers and cleaners will not be deleted, and confirmed upcoming bookings will not be affected.</p>
   <button class="btn danger" id="purgeBtn" ${bk.recent&&old.length?"":"disabled"}>
    🗑 Delete ${old.length} Older Records</button>
  </div>
@@ -1404,7 +1593,7 @@ function renderSettings(v){
    const stamp=todayStr();
    download("cleanpro-backup-bookings-"+stamp+".csv",toCSV(
     [["Date","Start","End","Customer","Mobile","Service","Plan","Cleaners","Needed","Buffer","Address","Postal","Price","Status","Notes","Series"],
-     ...S.bookings.map(b=>{const c=customerOf(b);return [b.booking_date,b.start_time,b.end_time,c.name,c.mobile,
+     ...S.bookings.map(b=>{const c=customerOf(b);return [fmtDate(b.booking_date),b.start_time,b.end_time,c.name,c.mobile,
        b.service,b.plan,assignedIds(b.id).map(cleanerName).join("; "),b.cleaners_needed,b.buffer_min,
        b.address,b.postal,b.price,b.status,b.notes,b.series_id||""];})]));
    download("cleanpro-backup-customers-"+stamp+".csv",toCSV(

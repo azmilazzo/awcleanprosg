@@ -79,6 +79,10 @@ footer{background:#071f45;color:#cfe2f5;padding:70px 0 34px}footer h2{color:#fff
 .slot.selected{background:#0e7bd6;border-color:#0e7bd6;color:#fff;box-shadow:0 8px 18px rgba(14,123,214,.3)}
 .slot.selected small{color:#dbeafe}
 .slot:disabled{background:#f1f5f9;color:#94a3b8;cursor:not-allowed;text-decoration:line-through}
+.slot.loading{animation:slotPulse 1s ease-in-out infinite alternate}
+@keyframes slotPulse{from{opacity:.35}to{opacity:.8}}
+.spin{display:inline-block;width:14px;height:14px;border:2.5px solid #cfe2f5;border-top-color:#0e7bd6;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px}
+@keyframes sp{to{transform:rotate(360deg)}}
 .date-wrap{display:flex;gap:8px;position:relative}.date-wrap input{flex:1;min-width:0}
 .cal-btn{flex:0 0 52px;border:1.5px solid #d7e6f5;border-radius:13px;background:#eef7ff;cursor:pointer;font-size:20px}
 .calendar{position:absolute;top:calc(100% + 8px);left:0;z-index:20;width:min(320px,86vw);background:#fff;border:1px solid #d7e6f5;border-radius:16px;box-shadow:0 22px 48px rgba(10,42,94,.22);padding:14px}
@@ -279,7 +283,7 @@ function maxDate(){var t=todayStart(),m=new Date(t.getFullYear(),t.getMonth()+1,
  var last=new Date(m.getFullYear(),m.getMonth()+1,0).getDate();
  return new Date(m.getFullYear(),m.getMonth(),Math.min(t.getDate(),last))}
 function parseDisplayDate(str){
- var m=String(str||"").trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);if(!m)return null;
+ var m=String(str||"").trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);if(!m)return null;
  var d=new Date(+m[3],+m[2]-1,+m[1]);
  if(d.getFullYear()!==+m[3]||d.getMonth()!==+m[2]-1||d.getDate()!==+m[1])return null;
  return d;
@@ -377,7 +381,7 @@ function renderCalendar(){
  var prevOk=new Date(y,mo-1,1)>=new Date(t.getFullYear(),t.getMonth(),1);
  var nextOk=new Date(y,mo+1,1)<=new Date(mx.getFullYear(),mx.getMonth(),1);
  var html='<div class="cal-head"><button type="button" id="calPrev" aria-label="Previous month"'+(prevOk?"":" disabled")+'>‹</button><b>'+
-  first.toLocaleDateString("en-SG",{month:"long",year:"numeric"})+
+  pad2(mo+1)+"/"+y+
   '</b><button type="button" id="calNext" aria-label="Next month"'+(nextOk?"":" disabled")+'>›</button></div><div class="cal-grid">'+
   ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(function(d){return'<span class="cal-dow">'+d+"</span>"}).join("");
  for(var i=0;i<lead;i++)html+="<span></span>";
@@ -403,14 +407,25 @@ document.addEventListener("click",function(e){
  var cal=$("calendar");
  if(!cal.hidden&&!cal.contains(e.target)&&e.target!==$("calBtn"))cal.hidden=true;
 });
-$("bkDate").addEventListener("input",function(){
- var digits=this.value.replace(/\D/g,"").slice(0,8),out=digits;
- if(digits.length>4)out=digits.slice(0,2)+"/"+digits.slice(2,4)+"/"+digits.slice(4);
- else if(digits.length>2)out=digits.slice(0,2)+"/"+digits.slice(2);
- this.value=out;
- if(out.length===10||out.length===0){calCursor=null;updateSummary();document.dispatchEvent(new CustomEvent("cp:refresh"))}
+function maskDisplayDate(v){
+ if(/^\d\//.test(v))return v.replace(/[^\d/]/g,"").split("/").slice(0,3)
+  .map(function(x,i){return x.slice(0,i===2?4:2)}).join("/");
+ var digits=v.replace(/\D/g,"").slice(0,8);
+ if(digits.length>4)return digits.slice(0,2)+"/"+digits.slice(2,4)+"/"+digits.slice(4);
+ if(digits.length>2)return digits.slice(0,2)+"/"+digits.slice(2);
+ return digits;
+}
+$("bkDate").addEventListener("input",function(e){
+ if(!String(e.inputType||"").startsWith("delete"))this.value=maskDisplayDate(this.value);
+ calCursor=null;updateSummary();document.dispatchEvent(new CustomEvent("cp:refresh"));
 });
-$("bkDate").addEventListener("change",function(){updateSummary();document.dispatchEvent(new CustomEvent("cp:refresh"))});
+function normalizeBkDate(){
+ var d=parseDisplayDate($("bkDate").value);
+ if(d)$("bkDate").value=toDisplay(d);
+ updateSummary();document.dispatchEvent(new CustomEvent("cp:refresh"));
+}
+$("bkDate").addEventListener("change",normalizeBkDate);
+$("bkDate").addEventListener("blur",normalizeBkDate);
 $("bkBuffer").addEventListener("change",function(){updateSummary();document.dispatchEvent(new CustomEvent("cp:refresh"))});
 /* Shared with the availability script below. */
 window.CP={state:state,isSpecial:isSpecial,durationMin:durationMin,slotDurationMin:slotDurationMin,
@@ -421,6 +436,7 @@ $("bookForm").addEventListener("submit",function(e){
  var name=$("bkName").value.trim(),mobile=$("bkMobile").value.replace(/[\s-]/g,""),
      date=$("bkDate").value.trim(),time=$("bkTime").value,addr=$("bkAddress").value.trim(),
      postal=$("bkPostal").value.trim(),remarks=$("bkRemarks").value.trim(),err="";
+ var parsedDate=parseDisplayDate(date);if(parsedDate)date=toDisplay(parsedDate);
  var startMin=time?+time.slice(0,2)*60+ +time.slice(3,5):null;
  if(!name)err="Please enter your name.";
  else if(!/^[89]\d{7}$/.test(mobile))err="Please enter a valid 8-digit Singapore mobile number.";
@@ -493,15 +509,17 @@ renderCards();renderTabs();renderPanel();syncSelects();
 <script>
 (function(){
  var SB="https://ncldbspjzueoyodbnhsm.supabase.co",ANON="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5jbGRic3BqenVlb3lvZGJuaHNtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg2Mzk5MTMsImV4cCI6MjExNDIxNTkxM30.0rwOHmSFJT2gUPQotdf91yymKfOUK242mwbEqElWy3g";
- var CP=window.CP,reqToken=0;
+ var CP=window.CP,reqToken=0,refreshTimer=null;
  function el(id){return document.getElementById(id)}
  function slotStarts(dur){var out=[];for(var t=540;t+dur<=1260;t+=30)out.push(t);return out}
  function render(dur,avail,stateMsg){
-  var box=el('bkSlots'),sel=el('bkTime').value,checking=!avail&&stateMsg==='Checking...';
+  var box=el('bkSlots'),sel=el('bkTime').value,checking=stateMsg==='Checking...';
   var keep=!!sel&&(checking||(avail&&avail[sel]));
+  box.setAttribute('aria-busy',checking?'true':'false');
   box.innerHTML=slotStarts(dur).map(function(t){
    var label=CP.fmtClock(t),ok=avail?!!avail[label]:false,selOn=label===sel&&(ok||checking);
-   return '<button type="button" class="slot'+(selOn?' selected':'')+'" data-time="'+label+'" aria-pressed="'+selOn+'"'+(ok?'':' disabled')+'>'+label+'<small>'+(avail?(ok?'to '+CP.fmtClock(t+dur):'Fully booked'):stateMsg)+'</small></button>';
+   var small=checking?'Checking...':avail?(ok?'Available':'Blocked'):stateMsg;
+   return '<button type="button" class="slot'+(selOn?' selected':'')+(checking?' loading':'')+'" data-time="'+label+'" aria-pressed="'+selOn+'"'+(ok?'':' disabled')+'>'+label+'<small>'+small+'</small></button>';
   }).join('');
   if(!keep&&sel){el('bkTime').value='';CP.updateSummary()}
   box.querySelectorAll('.slot:not(:disabled)').forEach(function(b){
@@ -521,37 +539,50 @@ renderCards();renderTabs();renderPanel();syncSelects();
    body:JSON.stringify({p_date:iso,p_duration_min:dur,p_needed:needed,p_buffer:buffer})})
   .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()});
  }
+ /* Automatic availability: refreshed (debounced) whenever the date,
+    service, plan, option/duration, cleaners needed or buffer changes.
+    There is no manual check button. */
  window.loadAvailability=function(){
+  clearTimeout(refreshTimer);
+  refreshTimer=setTimeout(runAvailability,200);
+ };
+ function runAvailability(){
   var token=++reqToken,note=el('availNote'),dur=CP.slotDurationMin(),
       needed=CP.neededCleaners(),buffer=CP.bufferMin(),dStr=el('bkDate').value.trim();
   if(!dStr){render(dur,null,'Select date');note.textContent='Select a date first (dd/mm/yyyy, Monday to Saturday, within 1 month).';return}
   var err=CP.dateError(dStr);
-  if(err){render(dur,null,'Unavailable');note.textContent=err;return}
+  if(err){render(dur,null,'Blocked');note.textContent=err;return}
+  if(!el('bookModal').classList.contains('open')){
+   render(dur,null,'Select time');note.textContent='Availability loads automatically when the booking form is opened.';return}
   var iso=CP.toISO(CP.parseDisplayDate(dStr));
   render(dur,null,'Checking...');
-  if(!el('bookModal').classList.contains('open')){note.textContent='Availability is checked when the booking form is opened.';return}
-  note.textContent='Checking live availability for '+dStr+'...';
-  /* Backend get_availability returns hourly starts only. Half-hour starts
-     are checked conservatively with a second call: a cleaner free for
-     [hh:00, hh:00+duration+30] is certainly free for the hh:30 start, so
-     a :30 slot is never over-booked (it may rarely show Full when the
-     first half hour alone is busy). If the RPC ever returns :30 rows,
-     those exact rows are preferred below. */
-  Promise.all([rpc(iso,dur,needed,buffer),rpc(iso,dur+30,needed,buffer)])
+  note.innerHTML='<span class="spin"></span> Checking live availability for '+dStr+'...';
+  rpc(iso,dur,needed,buffer)
   .then(function(res){
-   if(token!==reqToken)return;
-   var base={},ext={};
-   (res[0]||[]).forEach(function(x){base[String(x.slot_time).slice(0,5)]=!!x.available});
-   (res[1]||[]).forEach(function(x){ext[String(x.slot_time).slice(0,5)]=!!x.available});
+   if(token!==reqToken)return null;
    var avail={};
-   slotStarts(dur).forEach(function(t){
-    var label=CP.fmtClock(t);
-    avail[label]=(label in base)?base[label]:!!ext[CP.fmtClock(t-30)];
+   (res||[]).forEach(function(x){avail[String(x.slot_time).slice(0,5)]=!!x.available});
+   if(Object.keys(avail).some(function(k){return k.slice(3)==='30'}))return avail;
+   /* Older backend returns hourly starts only: derive :30 starts
+      conservatively with a duration+30 call (free for [hh:00, hh:00+dur+30]
+      is certainly free at hh:30), so a half-hour slot is never over-booked. */
+   return rpc(iso,dur+30,needed,buffer).then(function(res2){
+    if(token!==reqToken)return null;
+    var ext={};
+    (res2||[]).forEach(function(x){ext[String(x.slot_time).slice(0,5)]=!!x.available});
+    slotStarts(dur).forEach(function(t){
+     var label=CP.fmtClock(t);
+     if(!(label in avail))avail[label]=!!ext[CP.fmtClock(t-30)];
+    });
+    return avail;
    });
+  })
+  .then(function(avail){
+   if(!avail||token!==reqToken)return;
    render(dur,avail,'');
    note.textContent='Live availability for '+dStr+' - '+CP.fmtDuration(CP.durationMin())+
     (CP.durationMin()===null?' (checked as 3 hrs)':'')+', '+buffer+' mins buffer. '+
-    'Slots are blocked when fewer than '+needed+' cleaner'+(needed>1?'s are':' is')+
+    'Half-hourly slots are blocked when fewer than '+needed+' cleaner'+(needed>1?'s are':' is')+
     ' free for the full duration plus buffer. Final confirmation via WhatsApp.';
   })
   .catch(function(){
@@ -559,7 +590,7 @@ renderCards();renderTabs();renderPanel();syncSelects();
    render(dur,{},'');
    note.textContent='Could not check live availability. Please WhatsApp us to confirm.';
   });
- };
+ }
  document.addEventListener('cp:refresh',function(){window.loadAvailability()});
  window.loadAvailability();
 })();
