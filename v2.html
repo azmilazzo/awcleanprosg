@@ -403,6 +403,18 @@ footer{background:linear-gradient(155deg,#050f2c,#0a2a6b)}
 @media(max-width:960px){.hero{padding:150px 0 88px}.hero h1{max-width:12ch}section{padding:76px 0}}
 @media(max-width:600px){.hero{padding:138px 0 76px}.hero h1{font-size:40px}.hero-ctas .btn{flex:1;justify-content:center}.trust{grid-template-columns:1fr}section{padding:64px 0}.card,.price-panel,.book-form{border-radius:24px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001s!important;animation-iteration-count:1!important;transition-duration:.001s!important;scroll-behavior:auto!important}.v2-reveal{opacity:1;transform:none}#v2-bubbles{display:none}}
+/* Focus colour follows scroll: only focused card navy, all others white */
+.cards .card,.cards .card:nth-child(1){background:linear-gradient(180deg,#fff,#f4faff);color:var(--ink);transition:transform .55s cubic-bezier(.2,.8,.2,1),box-shadow .55s,opacity .55s,filter .55s,background .55s,color .55s}
+.cards .card h3,.cards .card li{color:var(--navy)}
+.cards .card p{color:var(--muted)}
+.cards .card .detail .dlabel{color:var(--violet)}
+.cards .card .btn-ghost{background:#fff;color:var(--navy);border-color:var(--line)}
+.cards.focusing .card.focused{background:linear-gradient(130deg,#06163a,#0a2a6b 58%,#1e7bf0);color:#eaf2ff}
+.cards.focusing .card.focused h3,.cards.focusing .card.focused li{color:#fff}
+.cards.focusing .card.focused p{color:#c4d7f7}
+.cards.focusing .card.focused .detail .dlabel{color:#8fe3ff}
+.cards.focusing .card.focused .from{background:linear-gradient(92deg,#8fe3ff,#c9b8ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.cards.focusing .card.focused .btn-ghost{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.35)}
 </style>
 </head>
 <body>
