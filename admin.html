@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A.W. CleanPro — Admin Dashboard</title>
+<meta name="theme-color" content="#07182b">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+ --bg:#050f1d;--bg2:#0a1f38;--card:rgba(16,42,70,.72);--card2:rgba(255,255,255,.06);
+ --text:#eef7ff;--muted:#9db8cf;--line:rgba(148,210,255,.18);--teal:#14d8c4;--teal2:#0ea5a4;
+ --blue:#38bdf8;--amber:#fbbf24;--red:#fb7185;--green:#34d399;--input:rgba(3,15,30,.75);
+ --shadow:0 18px 50px rgba(0,0,0,.45);--radius:20px;
+}
+html[data-theme="light"]{
+ --bg:#e8f2f8;--bg2:#d7ecf5;--card:rgba(255,255,255,.82);--card2:rgba(10,60,90,.05);
+ --text:#0b2438;--muted:#527089;--line:rgba(10,80,120,.16);--input:rgba(255,255,255,.95);
+ --shadow:0 16px 40px rgba(20,70,110,.16);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--text);
+ background:radial-gradient(900px 500px at 85% -10%,rgba(20,216,196,.28),transparent 60%),
+ radial-gradient(800px 500px at -10% 110%,rgba(56,189,248,.25),transparent 60%),
+ linear-gradient(160deg,var(--bg),var(--bg2));min-height:100vh}
+button,input,select,textarea{font:inherit;color:var(--text)}
+a{color:var(--teal)}
+.hidden{display:none!important}
+/* ---------- login ---------- */
+#loginWrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.loginCard{width:min(430px,100%);background:var(--card);backdrop-filter:blur(18px);border:1px solid var(--line);
+ border-radius:28px;box-shadow:var(--shadow);padding:34px 30px}
+.logoBadge{width:64px;height:64px;border-radius:20px;display:grid;place-items:center;font-size:30px;font-weight:900;
+ background:linear-gradient(135deg,var(--teal),var(--blue));color:#04222b;margin-bottom:16px}
+.loginCard h1{margin:0 0 4px;font-size:27px;letter-spacing:-.02em}
+.loginCard p{margin:0 0 22px;color:var(--muted)}
+/* ---------- layout ---------- */
+#app{display:flex;min-height:100vh}
+#sidebar{width:248px;flex:0 0 248px;padding:22px 16px;position:sticky;top:0;height:100vh;
+ background:var(--card);backdrop-filter:blur(18px);border-right:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
+.brand{display:flex;gap:12px;align-items:center;padding:4px 8px 20px}
+.brand .logoBadge{width:46px;height:46px;font-size:21px;border-radius:15px;margin:0}
+.brand b{display:block;font-size:16px}.brand span{font-size:12px;color:var(--muted)}
+.navBtn{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:14px 14px;border:0;border-radius:15px;
+ background:transparent;cursor:pointer;font-weight:650;font-size:15px;min-height:52px}
+.navBtn:hover{background:var(--card2)}
+.navBtn.active{background:linear-gradient(90deg,rgba(20,216,196,.24),rgba(56,189,248,.16));color:var(--text);
+ box-shadow:inset 0 0 0 1px var(--line)}
+.navBtn .ico{font-size:19px;width:24px;text-align:center}
+#sideFoot{margin-top:auto;padding-top:14px;border-top:1px solid var(--line)}
+#whoBox{font-size:13px;color:var(--muted);padding:6px 10px;line-height:1.5}
+#whoBox b{color:var(--text);font-size:14px}
+main{flex:1;min-width:0;padding:26px 28px 110px;max-width:1280px;margin:0 auto;width:100%}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:20px;flex-wrap:wrap}
+.topbar h2{margin:0;font-size:28px;letter-spacing:-.02em}
+.topbar .sub{color:var(--muted);font-size:14px;margin-top:3px}
+#bottomNav{display:none}
+/* ---------- components ---------- */
+.card{background:var(--card);backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:var(--radius);
+ box-shadow:var(--shadow);padding:20px;margin-bottom:18px}
+.card h3{margin:0 0 14px;font-size:17px}
+.grid{display:grid;gap:16px}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.cols2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.kpi .label{color:var(--muted);font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.kpi .big{font-size:34px;font-weight:900;letter-spacing:-.02em;margin:6px 0 2px}
+.kpi .hint{color:var(--muted);font-size:13px}
+.kpi{border-top:4px solid var(--teal)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;cursor:pointer;border-radius:14px;
+ padding:13px 20px;min-height:50px;font-weight:750;font-size:15px;text-decoration:none;
+ background:linear-gradient(135deg,var(--teal),var(--teal2));color:#03252b;transition:transform .08s}
+.btn:active{transform:scale(.98)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.ghost{background:var(--card2);color:var(--text);box-shadow:inset 0 0 0 1px var(--line)}
+.btn.danger{background:linear-gradient(135deg,#fb7185,#e11d48);color:#fff}
+.btn.amber{background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#3a2400}
+.btn.wa{background:linear-gradient(135deg,#25d366,#128c7e);color:#fff}
+.btn.small{padding:9px 14px;min-height:42px;font-size:13.5px;border-radius:11px}
+.btn.block{width:100%}
+label.f{display:block;font-size:13px;font-weight:700;color:var(--muted);margin:0 0 6px}
+input,select,textarea{width:100%;padding:13px 14px;min-height:50px;border-radius:13px;border:1px solid var(--line);
+ background:var(--input);outline:none;font-size:15.5px}
+input:focus,select:focus,textarea:focus{border-color:var(--teal);box-shadow:0 0 0 3px rgba(20,216,196,.22)}
+textarea{min-height:76px;resize:vertical}
+.formGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.field{margin-bottom:2px}
+.checkRow{display:flex;flex-wrap:wrap;gap:10px}
+.checkChip{display:flex;align-items:center;gap:9px;padding:12px 16px;border-radius:999px;border:1px solid var(--line);
+ background:var(--card2);cursor:pointer;font-weight:650;min-height:50px;user-select:none}
+.checkChip input{width:20px;height:20px;min-height:0;accent-color:var(--teal2)}
+.checkChip.on{border-color:var(--teal);background:rgba(20,216,196,.16)}
+.switch{display:flex;align-items:center;gap:10px;min-height:50px;font-weight:650;cursor:pointer}
+.switch input{width:22px;height:22px;min-height:0;accent-color:var(--teal2)}
+.badge{display:inline-block;padding:4px 11px;border-radius:999px;font-size:12px;font-weight:800;letter-spacing:.02em}
+.b-confirmed{background:rgba(56,189,248,.2);color:var(--blue)}
+.b-completed{background:rgba(52,211,153,.2);color:var(--green)}
+.b-cancelled{background:rgba(251,113,133,.2);color:var(--red)}
+.b-gold{background:rgba(251,191,36,.22);color:var(--amber)}
+.b-teal{background:rgba(20,216,196,.18);color:var(--teal)}
+.b-grey{background:var(--card2);color:var(--muted)}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.spread{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.muted{color:var(--muted)} .small{font-size:13px}
+.job{border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px;background:var(--card2)}
+.job .when{font-weight:850;font-size:16px}
+.job .meta{color:var(--muted);font-size:13.5px;line-height:1.65;margin-top:4px}
+.timeline{border-left:3px solid var(--line);margin-left:8px;padding-left:20px}
+.timeline .job{position:relative}
+.timeline .job::before{content:"";position:absolute;left:-29px;top:20px;width:13px;height:13px;border-radius:50%;
+ background:var(--teal);box-shadow:0 0 0 4px rgba(20,216,196,.2)}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th,td{padding:11px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+.tableWrap{overflow-x:auto}
+.barRow{display:grid;grid-template-columns:92px 1fr 76px;align-items:center;gap:10px;margin:9px 0;font-size:13px}
+.barTrack{height:16px;border-radius:8px;background:var(--card2);overflow:hidden}
+.barFill{height:100%;border-radius:8px;background:linear-gradient(90deg,var(--teal2),var(--teal),var(--blue));min-width:2px}
+.empty{text-align:center;color:var(--muted);padding:34px 16px;font-size:15px}
+#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(20px);z-index:99;opacity:0;
+ background:#0b2a44;color:#eaf6ff;border:1px solid var(--line);padding:14px 22px;border-radius:15px;font-weight:700;
+ box-shadow:var(--shadow);pointer-events:none;transition:.25s;max-width:92vw;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%)}
+#toast.err{background:#4c1120}
+.modalBack{position:fixed;inset:0;background:rgba(2,10,20,.72);backdrop-filter:blur(6px);z-index:80;
+ display:flex;align-items:center;justify-content:center;padding:18px}
+.modal{width:min(460px,100%);background:var(--card);border:1px solid var(--line);border-radius:24px;
+ padding:28px;box-shadow:var(--shadow)}
+.modal h3{margin:0 0 8px;font-size:21px}
+.alert{border-radius:15px;padding:14px 16px;margin-bottom:14px;font-size:14.5px;line-height:1.55;
+ background:rgba(251,191,36,.14);border:1px solid rgba(251,191,36,.4)}
+.alert.red{background:rgba(251,113,133,.13);border-color:rgba(251,113,133,.45)}
+.alert.teal{background:rgba(20,216,196,.12);border-color:rgba(20,216,196,.4)}
+.hoursRow{display:grid;grid-template-columns:104px 1fr 1fr;gap:10px;align-items:center;margin-bottom:8px}
+.hoursRow .day{font-weight:750}
+.spin{display:inline-block;width:18px;height:18px;border:3px solid rgba(255,255,255,.35);border-top-color:#fff;
+ border-radius:50%;animation:sp .7s linear infinite;vertical-align:-3px}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media(max-width:860px){
+ #sidebar{display:none}
+ main{padding:18px 14px 120px}
+ .topbar h2{font-size:23px}
+ #bottomNav{display:flex;position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:60;
+  background:var(--card);backdrop-filter:blur(20px);border:1px solid var(--line);border-radius:22px;
+  box-shadow:var(--shadow);padding:6px;overflow-x:auto;scrollbar-width:none}
+ #bottomNav::-webkit-scrollbar{display:none}
+ #bottomNav button{flex:1 0 auto;min-width:62px;border:0;background:transparent;cursor:pointer;color:var(--muted);
+  padding:8px 4px;border-radius:16px;font-size:10.5px;font-weight:750;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:56px}
+ #bottomNav button .ico{font-size:20px}
+ #bottomNav button.active{background:rgba(20,216,196,.18);color:var(--text)}
+ .barRow{grid-template-columns:74px 1fr 64px}
+ .hoursRow{grid-template-columns:88px 1fr 1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginWrap">
+ <form class="loginCard" id="loginForm">
+  <div class="logoBadge">🧹</div>
+  <h1>A.W. CleanPro</h1>
+  <p>Admin dashboard — sign in to manage bookings, cleaners and customers.</p>
+  <div class="field" style="margin-bottom:14px"><label class="f" for="liUser">Username</label>
+   <input id="liUser" autocomplete="username" autocapitalize="none" placeholder="e.g. azmil" required></div>
+  <div class="field" style="margin-bottom:18px"><label class="f" for="liPass">Password</label>
+   <input id="liPass" type="password" autocomplete="current-password" placeholder="Your password" required></div>
+  <div id="loginErr" class="alert red hidden"></div>
+  <button class="btn block" id="loginBtn" type="submit">Sign in</button>
+  <button class="btn ghost block" type="button" id="themeBtnLogin" style="margin-top:10px">🌗 Light / dark</button>
+ </form>
+</div>
+
+<!-- APP -->
+<div id="app" class="hidden">
+ <aside id="sidebar">
+  <div class="brand"><div class="logoBadge">🧹</div>
+   <div><b>A.W. CleanPro</b><span>Admin Dashboard</span></div></div>
+  <nav id="sideNav"></nav>
+  <div id="sideFoot">
+   <div id="whoBox"></div>
+   <button class="navBtn" id="themeBtn"><span class="ico">🌗</span>Light / dark</button>
+   <button class="navBtn" id="logoutBtn"><span class="ico">🚪</span>Sign out</button>
+  </div>
+ </aside>
+ <main>
+  <div class="topbar"><div><h2 id="pageTitle">Home</h2><div class="sub" id="pageSub"></div></div>
+   <button class="btn ghost small" id="refreshBtn">↻ Refresh</button></div>
+  <div id="view"><div class="empty">Loading…</div></div>
+ </main>
+</div>
+<nav id="bottomNav"></nav>
+<div id="toast"></div>
+<div id="modalRoot"></div>
+
+<script>
+"use strict";
+const SUPABASE_URL = "https://ljougxohutbeliflinzk.supabase.co";
+const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imxqb3VneG9odXRiZWxpZmxpbnprIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5Nzk2MzQsImV4cCI6MjExMTU1NTYzNH0.m1iLUVy-3JXssfXR_Qdcp2QVx8bAQBdVCMMddjgnCfQ";
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON, { db: { schema: "cleanpro" } });
+
+/* ================= state & helpers ================= */
+const S = { user:null, profile:null, page:"home", cleaners:[], customers:[], bookings:[], bc:[],
+ leave:[], profiles:[], backups:[], summaries:[], calDate:todayStr(), calCleaner:"all",
+ bookSearch:"", bookStatus:"all", custSearch:"", finMonth:todayStr().slice(0,7), editBooking:null, editCleaner:null };
+const DAYS = ["sun","mon","tue","wed","thu","fri","sat"];
+const DAYLBL = {mon:"Monday",tue:"Tuesday",wed:"Wednesday",thu:"Thursday",fri:"Friday",sat:"Saturday",sun:"Sunday"};
+const SERVICES = ["Regular Cleaning","Deep Cleaning","Spring Cleaning","Move In / Out","Post Renovation","Office Cleaning","Upholstery / Sofa","Other"];
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money = n => "S$" + Number(n||0).toLocaleString("en-SG",{minimumFractionDigits:0,maximumFractionDigits:2});
+function todayStr(d){ d = d || new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function parseDate(s){ const [y,m,d]=String(s).split("-").map(Number); return new Date(y,m-1,d); }
+function addDays(s,n){ const d=parseDate(s); d.setDate(d.getDate()+n); return todayStr(d); }
+function fmtDate(s){ if(!s) return "—"; return parseDate(s).toLocaleDateString("en-SG",{weekday:"short",day:"numeric",month:"short",year:"numeric"}); }
+function fmtTime(t){ if(!t) return ""; let [h,m]=String(t).slice(0,5).split(":").map(Number);
+ const ap = h>=12?"PM":"AM"; h = h%12||12; return h+":"+String(m).padStart(2,"0")+" "+ap; }
+function addMins(t,mins){ let [h,m]=String(t).slice(0,5).split(":").map(Number); let tot=h*60+m+mins;
+ tot=((tot%1440)+1440)%1440; return String(Math.floor(tot/60)).padStart(2,"0")+":"+String(tot%60).padStart(2,"0"); }
+function waLink(phone,text){ let d=String(phone||"").replace(/\D/g,""); if(d.length===8) d="65"+d;
+ return "https://wa.me/"+d+(text?"?text="+encodeURIComponent(text):""); }
+const isAdmin = () => S.profile && ["super_admin","admin"].includes(S.profile.role);
+const isSuper = () => S.profile && S.profile.role==="super_admin";
+const isCleaner = () => S.profile && S.profile.role==="cleaner";
+const cleanerName = id => (S.cleaners.find(c=>c.id===id)||{}).name || "Cleaner";
+const customerOf = b => S.customers.find(c=>c.id===b.customer_id) || {name:"Customer",mobile:""};
+const assignedIds = bid => S.bc.filter(x=>x.booking_id===bid).map(x=>x.cleaner_id);
+let toastTimer;
+function toast(msg,err){ const t=$("#toast"); t.textContent=msg; t.className="show"+(err?" err":"");
+ clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.className="",3400); }
+function busy(btn,on,label){ if(!btn) return; btn.disabled=on;
+ if(on){ btn.dataset.lbl=btn.innerHTML; btn.innerHTML='<span class="spin"></span> Working…'; }
+ else if(btn.dataset.lbl){ btn.innerHTML=label||btn.dataset.lbl; } }
+function download(name,content,type){ const a=document.createElement("a");
+ a.href=URL.createObjectURL(new Blob(["\ufeff"+content],{type:type||"text/csv;charset=utf-8"}));
+ a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},400); }
+function toCSV(rows){ return rows.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n"); }
+function badge(status){ return '<span class="badge b-'+esc(status)+'">'+esc(status)+"</span>"; }
+function loyalBadge(attended){ if(attended>=20) return '<span class="badge b-gold">👑 VIP</span>';
+ if(attended>=10) return '<span class="badge b-gold">⭐ Loyal</span>';
+ if(attended>=5) return '<span class="badge b-teal">Regular</span>';
+ return '<span class="badge b-grey">New</span>'; }
+
+/* ================= theme ================= */
+function setTheme(t){ document.documentElement.dataset.theme=t; localStorage.setItem("cleanpro-theme",t); }
+setTheme(localStorage.getItem("cleanpro-theme")||"dark");
+const toggleTheme=()=>setTheme(document.documentElement.dataset.theme==="dark"?"light":"dark");
+$("#themeBtn").onclick=toggleTheme; $("#themeBtnLogin").onclick=toggleTheme;
+
+/* ================= auth ================= */
+$("#loginForm").addEventListener("submit", async e=>{
+ e.preventDefault();
+ const btn=$("#loginBtn"), err=$("#loginErr"); err.classList.add("hidden"); busy(btn,true);
+ const username=$("#liUser").value.trim().toLowerCase();
+ const {data,error}=await sb.auth.signInWithPassword({email:username+"@awcleanpro.local",password:$("#liPass").value});
+ busy(btn,false,"Sign in");
+ if(error){ err.textContent="Sign in failed — check username and password."; err.classList.remove("hidden"); return; }
+ await enterApp(data.user);
+});
+$("#logoutBtn").onclick=async()=>{ await sb.auth.signOut(); location.reload(); };
+$("#refreshBtn").onclick=async()=>{ await loadAll(); render(); toast("Refreshed ✓"); };
+
+async function enterApp(user){
+ S.user=user;
+ const {data:profile,error}=await sb.from("profiles").select("*").eq("id",user.id).maybeSingle();
+ if(error||!profile){ toast("No profile found for this account. Ask the Super Admin.",true);
+   await sb.auth.signOut(); return; }
+ if(!profile.active){ toast("This account is deactivated.",true); await sb.auth.signOut(); return; }
+ S.profile=profile;
+ $("#loginWrap").classList.add("hidden"); $("#app").classList.remove("hidden");
+ buildNav(); await loadAll(); go("home");
+ if(profile.must_change) showMustChange();
+}
+function showMustChange(){
+ $("#modalRoot").innerHTML=`<div class="modalBack"><div class="modal">
+  <h3>🔐 Set your own password</h3>
+  <p class="muted">You signed in with a temporary password. Choose a new one (min 8 characters) to continue.</p>
+  <div class="field" style="margin:14px 0"><label class="f">New password</label>
+   <input id="mcPass" type="password" autocomplete="new-password"></div>
+  <div class="field" style="margin-bottom:16px"><label class="f">Confirm new password</label>
+   <input id="mcPass2" type="password" autocomplete="new-password"></div>
+  <button class="btn block" id="mcBtn">Save new password</button></div></div>`;
+ $("#mcBtn").onclick=async()=>{
+  const p1=$("#mcPass").value,p2=$("#mcPass2").value;
+  if(p1.length<8) return toast("Password must be at least 8 characters.",true);
+  if(p1!==p2) return toast("Passwords do not match.",true);
+  busy($("#mcBtn"),true);
+  const {error}=await sb.auth.updateUser({password:p1});
+  if(error){ busy($("#mcBtn"),false,"Save new password"); return toast(error.message,true); }
+  const {error:e2}=await sb.rpc("clear_must_change");
+  S.profile.must_change=false; $("#modalRoot").innerHTML="";
+  if(e2) toast("Password changed ✓ (flag will clear at next admin check)");
+  else toast("Password changed ✓");
+ };
+}
+
+/* ================= navigation ================= */
+const PAGES=[
+ {id:"home",ico:"🏠",label:"Home",roles:["super_admin","admin","cleaner"]},
+ {id:"calendar",ico:"📅",label:"Calendar",roles:["super_admin","admin","cleaner"]},
+ {id:"bookings",ico:"🧾",label:"Bookings",roles:["super_admin","admin","cleaner"]},
+ {id:"cleaners",ico:"👥",label:"Cleaners",roles:["super_admin","admin"]},
+ {id:"customers",ico:"💎",label:"Customers",roles:["super_admin","admin"]},
+ {id:"finance",ico:"💰",label:"Finance",roles:["super_admin","admin"]},
+ {id:"accounts",ico:"🔑",label:"Accounts",roles:["super_admin"]},
+ {id:"settings",ico:"⚙️",label:"Settings",roles:["super_admin","admin"]},
+];
+function buildNav(){
+ const mine=PAGES.filter(p=>p.roles.includes(S.profile.role));
+ $("#sideNav").innerHTML=mine.map(p=>
+  `<button class="navBtn" data-page="${p.id}"><span class="ico">${p.ico}</span>${p.label}</button>`).join("");
+ $("#bottomNav").innerHTML=mine.map(p=>
+  `<button data-page="${p.id}"><span class="ico">${p.ico}</span>${p.label}</button>`).join("");
+ document.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>go(b.dataset.page));
+ $("#whoBox").innerHTML=`<b>${esc(S.profile.name||S.profile.username)}</b><br>`+
+  esc(S.profile.role.replace("_"," "))+" · @"+esc(S.profile.username);
+}
+function go(page){
+ const def=PAGES.find(p=>p.id===page);
+ if(!def||!def.roles.includes(S.profile.role)) page="home";
+ S.page=page;
+ document.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
+ $("#pageTitle").textContent=(PAGES.find(p=>p.id===page)||{}).label||"";
+ window.scrollTo({top:0});
+ render();
+}
+
+/* ================= data ================= */
+async function loadAll(){
+ const q=(t,cols)=>sb.from(t).select(cols||"*");
+ const jobs=[ q("cleaners").order("name"), q("customers").order("name"),
+  q("bookings").order("booking_date",{ascending:false}).order("start_time").limit(3000),
+  q("booking_cleaners"), q("cleaner_leave").order("date_from",{ascending:false}) ];
+ if(isAdmin()) jobs.push(q("profiles").order("username"),q("backup_log").order("created_at",{ascending:false}).limit(20),
+  q("monthly_summary").order("month",{ascending:false}));
+ const r=await Promise.all(jobs);
+ const pick=(i)=>{ if(r[i]&&r[i].error){ console.warn(r[i].error); return []; } return (r[i]&&r[i].data)||[]; };
+ S.cleaners=pick(0); S.customers=pick(1); S.bookings=pick(2); S.bc=pick(3); S.leave=pick(4);
+ if(isAdmin()){ S.profiles=pick(5); S.backups=pick(6); S.summaries=pick(7); }
+}
+function render(){
+ const v=$("#view");
+ ({home:renderHome,calendar:renderCalendar,bookings:renderBookings,cleaners:renderCleaners,
+   customers:renderCustomers,finance:renderFinance,accounts:renderAccounts,settings:renderSettings}
+  [S.page]||renderHome)(v);
+}
+
+/* ================= shared bits ================= */
+function jobCard(b,opts){
+ opts=opts||{}; const cust=customerOf(b); const ids=assignedIds(b.id);
+ const addr=[b.address||cust.address,b.postal||cust.postal].filter(Boolean).join(" · ");
+ const waCust=cust.mobile?`<a class="btn wa small" target="_blank" rel="noopener" href="${waLink(cust.mobile,
+   "Hi "+cust.name+", this is A.W. CleanPro regarding your "+b.service+" on "+fmtDate(b.booking_date)+" at "+fmtTime(b.start_time)+".")}">💬 Customer</a>`:"";
+ const waCleaners=ids.map(id=>{ const c=S.cleaners.find(x=>x.id===id);
+   return c&&c.phone?`<a class="btn ghost small" target="_blank" rel="noopener" href="${waLink(c.phone,
+    "Hi "+c.name+", job: "+b.service+" on "+fmtDate(b.booking_date)+" "+fmtTime(b.start_time)+"–"+fmtTime(b.end_time)+". Address: "+addr)}">💬 ${esc(c.name.split(" ")[0])}</a>`:""; }).join("");
+ const adminBtns=isAdmin()&&!opts.readonly?`
+   ${b.status==="confirmed"?`<button class="btn small" data-act="complete" data-id="${b.id}">✓ Complete</button>
+   <button class="btn danger small" data-act="cancel" data-id="${b.id}">✕ Cancel</button>`:""}
+   ${b.status!=="confirmed"?`<button class="btn ghost small" data-act="reopen" data-id="${b.id}">↩ Reopen</button>`:""}
+   <button class="btn ghost small" data-act="edit" data-id="${b.id}">✏️ Edit</button>`:"";
+ return `<div class="job">
+  <div class="spread"><span class="when">${fmtTime(b.start_time)} – ${fmtTime(b.end_time)}</span>
+   <span>${badge(b.status)} <b>${money(b.price)}</b></span></div>
+  <div style="font-weight:750;margin-top:5px">${esc(b.service)}${b.plan?" · "+esc(b.plan):""}${b.option_label?" · "+esc(b.option_label):""}</div>
+  <div class="meta">👤 ${esc(cust.name)}${cust.mobile?" · "+esc(cust.mobile):""}<br>
+   📍 ${esc(addr||"No address")}<br>
+   🧹 ${ids.length?ids.map(id=>esc(cleanerName(id))).join(", "):"No cleaner assigned"} (${ids.length}/${b.cleaners_needed} needed · buffer ${b.buffer_min}m)
+   ${b.notes?"<br>📝 "+esc(b.notes):""}${opts.showDate?"<br>📅 "+fmtDate(b.booking_date):""}</div>
+  <div class="row" style="margin-top:12px">${waCust}${waCleaners}${adminBtns}</div></div>`;
+}
+function wireJobButtons(root){
+ root.querySelectorAll("[data-act]").forEach(btn=>btn.onclick=async()=>{
+  const b=S.bookings.find(x=>x.id===btn.dataset.id); if(!b) return;
+  if(btn.dataset.act==="edit"){ S.editBooking=b; go("bookings");
+    setTimeout(()=>{ const f=$("#bkForm"); if(f) f.scrollIntoView({behavior:"smooth"}); },60); return; }
+  const status={complete:"completed",cancel:"cancelled",reopen:"confirmed"}[btn.dataset.act];
+  if(status==="cancelled"&&!confirm("Cancel this booking?")) return;
+  busy(btn,true);
+  const {error}=await sb.from("bookings").update({status}).eq("id",b.id);
+  if(error){ busy(btn,false); return toast(error.message,true); }
+  b.status=status; toast("Booking "+status+" ✓"); render();
+ });
+}
+function customerStats(){
+ const map={};
+ S.customers.forEach(c=>map[c.id]={cust:c,attended:0,booked:0,cancelled:0,spent:0,addrs:new Set(),last:""});
+ S.bookings.forEach(b=>{ const m=map[b.customer_id]; if(!m) return;
+  if(b.status==="completed"){ m.attended++; m.spent+=Number(b.price||0); }
+  if(b.status==="confirmed") m.booked++;
+  if(b.status==="cancelled") m.cancelled++;
+  const a=[b.address,b.postal].filter(Boolean).join(" "); if(a) m.addrs.add(a.toLowerCase());
+  if(b.booking_date>m.last) m.last=b.booking_date; });
+ return Object.values(map);
+}
+function backupInfo(){
+ const last=S.backups[0]?new Date(S.backups[0].created_at):null;
+ const daysSince=last?Math.floor((Date.now()-last.getTime())/86400000):null;
+ return {last,daysSince,dueIn:daysSince===null?0:Math.max(0,30-daysSince),recent:daysSince!==null&&daysSince<=30};
+}
+function retentionCutoff(){ const d=new Date(); d.setMonth(d.getMonth()-6); return todayStr(d); }
+
+/* ================= HOME ================= */
+function renderHome(v){
+ const today=todayStr(), month=today.slice(0,7);
+ const todays=S.bookings.filter(b=>b.booking_date===today&&b.status!=="cancelled")
+   .sort((a,b)=>a.start_time.localeCompare(b.start_time));
+ const monthDone=S.bookings.filter(b=>b.booking_date.startsWith(month)&&b.status==="completed");
+ const monthRev=monthDone.reduce((s,b)=>s+Number(b.price||0),0);
+ const dow=DAYS[parseDate(today).getDay()];
+ const availToday=S.cleaners.filter(c=>c.active&&c.hours&&c.hours[dow]&&
+   !S.leave.some(l=>l.cleaner_id===c.id&&today>=l.date_from&&today<=l.date_to));
+ const stats=customerStats();
+ const loyal=stats.filter(s=>s.attended>=10).length;
+ const bk=backupInfo();
+ $("#pageSub").textContent=fmtDate(today)+(isCleaner()?" · your schedule":" · business overview");
+ // revenue last 7 days (completed)
+ const days7=[...Array(7)].map((_,i)=>addDays(today,i-6));
+ const rev7=days7.map(d=>S.bookings.filter(b=>b.booking_date===d&&b.status==="completed")
+   .reduce((s,b)=>s+Number(b.price||0),0));
+ const maxRev=Math.max(...rev7,1);
+ const svcCount={}; S.bookings.filter(b=>b.status!=="cancelled")
+   .forEach(b=>svcCount[b.service]=(svcCount[b.service]||0)+1);
+ const svcRows=Object.entries(svcCount).sort((a,b)=>b[1]-a[1]).slice(0,6);
+ const maxSvc=Math.max(...svcRows.map(r=>r[1]),1);
+ v.innerHTML=`
+ <div class="grid kpis">
+  <div class="card kpi"><div class="label">📅 Jobs today</div><div class="big">${todays.length}</div>
+   <div class="hint">${todays.filter(b=>b.status==="completed").length} completed</div></div>
+  ${isAdmin()?`<div class="card kpi"><div class="label">💰 Revenue this month</div><div class="big">${money(monthRev)}</div>
+   <div class="hint">${monthDone.length} completed jobs</div></div>`:""}
+  <div class="card kpi"><div class="label">🧹 Cleaners available today</div><div class="big">${availToday.length}</div>
+   <div class="hint">${esc(availToday.map(c=>c.name.split(" ")[0]).join(", ")||"None rostered")}</div></div>
+  ${isAdmin()?`<div class="card kpi"><div class="label">⭐ Loyal customers</div><div class="big">${loyal}</div>
+   <div class="hint">10+ completed cleans</div></div>
+  <div class="card kpi" style="border-top-color:${bk.recent?"var(--teal)":"var(--amber)"}">
+   <div class="label">💾 Backup countdown</div><div class="big">${bk.last?bk.dueIn+"d":"Due"}</div>
+   <div class="hint">${bk.last?"Last backup "+bk.daysSince+"d ago":"No backup yet — do one in Settings"}</div></div>`:""}
+ </div>
+ <div class="grid cols2">
+  ${isAdmin()?`<div class="card"><h3>💰 Revenue — last 7 days</h3>
+   ${days7.map((d,i)=>`<div class="barRow"><span>${parseDate(d).toLocaleDateString("en-SG",{weekday:"short"})}</span>
+    <div class="barTrack"><div class="barFill" style="width:${Math.round(rev7[i]/maxRev*100)}%"></div></div>
+    <span>${money(rev7[i])}</span></div>`).join("")}</div>
+  <div class="card"><h3>🧾 Jobs by service</h3>
+   ${svcRows.length?svcRows.map(([s,n])=>`<div class="barRow"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(s)}</span>
+    <div class="barTrack"><div class="barFill" style="width:${Math.round(n/maxSvc*100)}%"></div></div>
+    <span>${n} jobs</span></div>`).join(""):'<div class="empty">No bookings yet</div>'}</div>`:""}
+ </div>
+ <div class="card"><div class="spread"><h3 style="margin:0">📅 ${isCleaner()?"Your jobs today":"Today's schedule"}</h3>
+  <button class="btn ghost small" id="homeCal">Open calendar →</button></div>
+  <div style="margin-top:16px">${todays.length?todays.map(b=>jobCard(b,{readonly:isCleaner()})).join("")
+   :'<div class="empty">🎉 No jobs today</div>'}</div></div>`;
+ $("#homeCal").onclick=()=>go("calendar");
+ wireJobButtons(v);
+}
+
+/* ================= CALENDAR ================= */
+function renderCalendar(v){
+ $("#pageSub").textContent=isCleaner()?"Your assigned jobs":"All cleaners' schedules";
+ const day=S.bookings.filter(b=>b.booking_date===S.calDate&&b.status!=="cancelled"&&
+   (S.calCleaner==="all"||assignedIds(b.id).includes(S.calCleaner)))
+   .sort((a,b)=>a.start_time.localeCompare(b.start_time));
+ const dow=DAYS[parseDate(S.calDate).getDay()];
+ const roster=S.cleaners.filter(c=>c.active);
+ v.innerHTML=`
+ <div class="card"><div class="formGrid">
+  <div class="field"><label class="f">Date</label><input type="date" id="calDate" value="${S.calDate}"></div>
+  ${isAdmin()?`<div class="field"><label class="f">Cleaner</label><select id="calCleaner">
+   <option value="all">All cleaners</option>
+   ${roster.map(c=>`<option value="${c.id}" ${S.calCleaner===c.id?"selected":""}>${esc(c.name)}</option>`).join("")}
+  </select></div>`:""}
+  <div class="field"><label class="f">Quick jump</label><div class="row">
+   <button class="btn ghost small" data-jump="-1">← Prev</button>
+   <button class="btn ghost small" data-jump="today">Today</button>
+   <button class="btn ghost small" data-jump="1">Next →</button></div></div>
+ </div>
+ <div class="small muted" style="margin-top:14px">Rostered ${DAYLBL[dow]}: ${
+   roster.filter(c=>c.hours&&c.hours[dow]).map(c=>{
+     const onLeave=S.leave.some(l=>l.cleaner_id===c.id&&S.calDate>=l.date_from&&S.calDate<=l.date_to);
+     return esc(c.name)+(onLeave?" (on leave)":""); }).join(", ")||"nobody"}</div></div>
+ <div class="card"><h3>${fmtDate(S.calDate)} — ${day.length} job${day.length===1?"":"s"}</h3>
+  ${day.length?`<div class="timeline">${day.map(b=>jobCard(b,{readonly:isCleaner()})).join("")}</div>`
+   :'<div class="empty">No jobs on this day</div>'}</div>`;
+ $("#calDate").onchange=e=>{ S.calDate=e.target.value||todayStr(); render(); };
+ const cc=$("#calCleaner"); if(cc) cc.onchange=e=>{ S.calCleaner=e.target.value; render(); };
+ v.querySelectorAll("[data-jump]").forEach(b=>b.onclick=()=>{
+  S.calDate=b.dataset.jump==="today"?todayStr():addDays(S.calDate,Number(b.dataset.jump)); render(); });
+ wireJobButtons(v);
+}
+
+/* ================= BOOKINGS ================= */
+function renderBookings(v){
+ $("#pageSub").textContent=isCleaner()?"Your assigned jobs (read-only)":"Add, assign and manage bookings";
+ if(isCleaner()){
+  const mine=[...S.bookings].sort((a,b)=>(b.booking_date+b.start_time).localeCompare(a.booking_date+a.start_time));
+  v.innerHTML=`<div class="card"><h3>🧾 Your bookings (${mine.length})</h3>
+   ${mine.length?mine.map(b=>jobCard(b,{readonly:true,showDate:true})).join(""):'<div class="empty">No jobs assigned yet</div>'}</div>`;
+  return;
+ }
+ const e=S.editBooking, cust=e?customerOf(e):{name:"",mobile:""};
+ const dur=e?(()=>{const[a,b]=[e.start_time,e.end_time].map(t=>{const[h,m]=t.slice(0,5).split(":").map(Number);return h*60+m;});
+   return ((b-a)/60).toFixed(2).replace(/\.?0+$/,"");})():"3";
+ const preAssigned=e?assignedIds(e.id):[];
+ const activeCleaners=S.cleaners.filter(c=>c.active);
+ const list=S.bookings.filter(b=>(S.bookStatus==="all"||b.status===S.bookStatus)&&
+   (!S.bookSearch||JSON.stringify([customerOf(b).name,customerOf(b).mobile,b.service,b.address,b.postal])
+     .toLowerCase().includes(S.bookSearch.toLowerCase())))
+   .sort((a,b)=>(b.booking_date+b.start_time).localeCompare(a.booking_date+a.start_time)).slice(0,150);
+ v.innerHTML=`
+ <form class="card" id="bkForm"><h3>${e?"✏️ Edit booking":"➕ New confirmed booking"}</h3>
+  <div class="formGrid">
+   <div class="field"><label class="f">Customer name *</label><input id="bkName" required value="${esc(cust.name)}" placeholder="Full name"></div>
+   <div class="field"><label class="f">Mobile *</label><input id="bkMobile" required inputmode="tel" value="${esc(cust.mobile)}" placeholder="9123 4567"></div>
+   <div class="field"><label class="f">Address</label><input id="bkAddress" value="${esc(e?e.address:cust.address||"")}" placeholder="Block, street, unit"></div>
+   <div class="field"><label class="f">Postal code</label><input id="bkPostal" inputmode="numeric" value="${esc(e?e.postal:cust.postal||"")}" placeholder="6 digits"></div>
+   <div class="field"><label class="f">Service *</label><select id="bkService">
+    ${SERVICES.map(s=>`<option ${e&&e.service===s?"selected":""}>${s}</option>`).join("")}
+    ${e&&!SERVICES.includes(e.service)?`<option selected>${esc(e.service)}</option>`:""}</select></div>
+   <div class="field"><label class="f">Plan / option</label><input id="bkPlan" value="${esc(e?e.plan:"")}" placeholder="e.g. Weekly · 3hrs · 1 cleaner"></div>
+   <div class="field"><label class="f">Date *</label><input type="date" id="bkDate" required value="${e?e.booking_date:todayStr()}"></div>
+   <div class="field"><label class="f">Start time *</label><input type="time" id="bkStart" required value="${e?e.start_time.slice(0,5):"09:00"}"></div>
+   <div class="field"><label class="f">Duration (hours) *</label><input type="number" id="bkDur" min="0.5" max="12" step="0.5" required value="${dur}"></div>
+   <div class="field"><label class="f">Cleaners needed</label><input type="number" id="bkNeeded" min="1" max="10" value="${e?e.cleaners_needed:1}"></div>
+   <div class="field"><label class="f">Travel buffer</label><select id="bkBuffer">
+    ${[0,30,60].map(n=>`<option value="${n}" ${(e?e.buffer_min:30)===n?"selected":""}>${n} min</option>`).join("")}</select></div>
+   <div class="field"><label class="f">Price (S$)</label><input type="number" id="bkPrice" min="0" step="0.01" value="${e?e.price:""}" placeholder="0"></div>
+   ${e?"":`<div class="field"><label class="f">Recurring</label><select id="bkRecur">
+     <option value="none">One-time</option><option value="weekly">Weekly</option>
+     <option value="fortnightly">Fortnightly</option></select></div>
+   <div class="field"><label class="f">Repeat until</label><input type="date" id="bkUntil"></div>`}
+  </div>
+  <div class="field" style="margin-top:16px"><label class="f">Assign cleaners (conflict-checked)</label>
+   <div class="checkRow">${activeCleaners.length?activeCleaners.map(c=>
+    `<label class="checkChip ${preAssigned.includes(c.id)?"on":""}">
+      <input type="checkbox" class="bkCleaner" value="${c.id}" ${preAssigned.includes(c.id)?"checked":""}>${esc(c.name)}</label>`).join("")
+    :'<span class="muted">No active cleaners — add them in Cleaners first.</span>'}</div></div>
+  <div class="field" style="margin-top:14px"><label class="f">Notes</label>
+   <textarea id="bkNotes" placeholder="Access, pets, priorities…">${esc(e?e.notes:"")}</textarea></div>
+  <div class="row" style="margin-top:16px">
+   <button class="btn ghost" type="button" id="bkAvail">🕘 Check slot availability</button>
+   <span id="bkAvailOut" class="small muted"></span></div>
+  <div class="row" style="margin-top:16px">
+   <button class="btn" type="submit" id="bkSave">${e?"💾 Save changes":"✅ Create booking"}</button>
+   ${e?'<button class="btn ghost" type="button" id="bkCancelEdit">Cancel edit</button>':""}
+  </div></form>
+ <div class="card"><div class="spread"><h3 style="margin:0">🧾 Bookings (${list.length})</h3></div>
+  <div class="formGrid" style="margin:14px 0">
+   <div class="field"><input id="bkSearch" placeholder="🔎 Search name, mobile, address…" value="${esc(S.bookSearch)}"></div>
+   <div class="field"><select id="bkStatus">
+    ${["all","confirmed","completed","cancelled"].map(s=>
+     `<option value="${s}" ${S.bookStatus===s?"selected":""}>${s==="all"?"All statuses":s}</option>`).join("")}
+   </select></div></div>
+  ${list.length?list.map(b=>jobCard(b,{showDate:true})).join(""):'<div class="empty">No bookings match</div>'}
+ </div>`;
+ v.querySelectorAll(".bkCleaner").forEach(cb=>cb.onchange=()=>cb.closest(".checkChip").classList.toggle("on",cb.checked));
+ const ce=$("#bkCancelEdit"); if(ce) ce.onclick=()=>{ S.editBooking=null; render(); };
+ $("#bkSearch").oninput=e2=>{ S.bookSearch=e2.target.value; const pos=e2.target.selectionStart;
+   render(); const n=$("#bkSearch"); n.focus(); n.setSelectionRange(pos,pos); };
+ $("#bkStatus").onchange=e2=>{ S.bookStatus=e2.target.value; render(); };
+ $("#bkAvail").onclick=async()=>{
+  const out=$("#bkAvailOut"); out.textContent="Checking…";
+  const {data,error}=await sb.rpc("get_availability",{p_date:$("#bkDate").value,
+    p_duration_min:Math.round(Number($("#bkDur").value||3)*60),
+    p_needed:Math.max(1,Number($("#bkNeeded").value)||1),p_buffer:Number($("#bkBuffer").value)});
+  if(error){ out.textContent=error.message; return; }
+  const open=(data||[]).filter(r=>r.available);
+  out.innerHTML=open.length?("✅ Free starts: "+open.map(r=>fmtTime(r.slot_time)+" ("+r.free_cleaners+" free)").join(" · "))
+    :"❌ No slot fits that duration/cleaner count on this date.";
+ };
+ $("#bkForm").addEventListener("submit",saveBooking);
+ wireJobButtons(v);
+}
+async function saveBooking(ev){
+ ev.preventDefault();
+ const btn=$("#bkSave"); busy(btn,true);
+ try{
+  const name=$("#bkName").value.trim(), mobile=$("#bkMobile").value.replace(/\s+/g,"");
+  const address=$("#bkAddress").value.trim(), postal=$("#bkPostal").value.trim();
+  const date=$("#bkDate").value, start=$("#bkStart").value;
+  const durH=Number($("#bkDur").value), end=addMins(start,Math.round(durH*60));
+  const needed=Math.max(1,Number($("#bkNeeded").value)||1);
+  const buffer=Number($("#bkBuffer").value), price=Number($("#bkPrice").value)||0;
+  const assigned=[...document.querySelectorAll(".bkCleaner:checked")].map(x=>x.value);
+  if(end<=start) throw new Error("End time must be after start (check duration).");
+  if(assigned.length<needed&&!confirm("Only "+assigned.length+" of "+needed+" cleaners assigned. Continue anyway?"))
+    { busy(btn,false); return; }
+  // occurrences
+  const recur=S.editBooking?"none":$("#bkRecur").value;
+  const until=S.editBooking?date:($("#bkUntil").value||date);
+  const dates=[date];
+  if(recur!=="none"){ if(until<=date) throw new Error("“Repeat until” must be after the first date.");
+    const step=recur==="weekly"?7:14; let d=addDays(date,step);
+    while(d<=until&&dates.length<104){ dates.push(d); d=addDays(d,step); } }
+  // conflict check every occurrence × cleaner
+  const conflicts=[];
+  for(const d of dates) for(const cid of assigned){
+   const {data,error}=await sb.rpc("cleaner_free",{p_cleaner:cid,p_date:d,p_start:start,p_end:end,
+     p_buffer:buffer,p_exclude:S.editBooking?S.editBooking.id:null});
+   if(error) throw error;
+   if(!data) conflicts.push(cleanerName(cid)+" on "+fmtDate(d));
+  }
+  if(conflicts.length) throw new Error("⚠️ Not free (hours / leave / overlap incl. buffer): "+conflicts.join("; "));
+  // customer upsert
+  const {data:cust,error:ce}=await sb.from("customers")
+    .upsert({name,mobile,address,postal},{onConflict:"mobile,postal,address"}).select().single();
+  if(ce) throw ce;
+  const base={customer_id:cust.id,service:$("#bkService").value,plan:$("#bkPlan").value.trim(),
+    booking_date:date,start_time:start,end_time:end,cleaners_needed:needed,buffer_min:buffer,
+    price,address,postal,notes:$("#bkNotes").value.trim()};
+  if(S.editBooking){
+   const {error}=await sb.from("bookings").update(base).eq("id",S.editBooking.id);
+   if(error) throw error;
+   await sb.from("booking_cleaners").delete().eq("booking_id",S.editBooking.id);
+   if(assigned.length){ const {error:e2}=await sb.from("booking_cleaners")
+     .insert(assigned.map(cid=>({booking_id:S.editBooking.id,cleaner_id:cid}))); if(e2) throw e2; }
+   toast("Booking updated ✓"); S.editBooking=null;
+  }else{
+   let seriesId=null;
+   if(recur!=="none"){ const {data:sr,error:se}=await sb.from("series")
+      .insert({frequency:recur,until_date:until}).select().single(); if(se) throw se; seriesId=sr.id; }
+   const rows=dates.map(d=>({...base,booking_date:d,status:"confirmed",series_id:seriesId,created_by:S.user.id}));
+   const {data:created,error}=await sb.from("bookings").insert(rows).select();
+   if(error) throw error;
+   if(assigned.length){ const links=[];
+     created.forEach(b=>assigned.forEach(cid=>links.push({booking_id:b.id,cleaner_id:cid})));
+     const {error:e2}=await sb.from("booking_cleaners").insert(links); if(e2) throw e2; }
+   toast("✅ "+created.length+" booking"+(created.length===1?"":"s")+" created");
+  }
+  await loadAll(); render();
+ }catch(err){ toast(err.message||String(err),true); busy(btn,false); }
+}
+
+/* ================= CLEANERS ================= */
+function renderCleaners(v){
+ $("#pageSub").textContent="Roster, working hours and leave";
+ const e=S.editCleaner;
+ const defHours={mon:[9,21],tue:[9,21],wed:[9,21],thu:[9,21],fri:[9,21],sat:[9,21],sun:null};
+ const hours=(e&&e.hours)||defHours;
+ const hourRow=d=>{ const h=hours[d]; const on=Array.isArray(h);
+  return `<div class="hoursRow"><label class="switch" style="min-height:44px">
+    <input type="checkbox" class="hrOn" data-day="${d}" ${on?"checked":""}>${DAYLBL[d].slice(0,3)}</label>
+   <input type="number" class="hrStart" data-day="${d}" min="0" max="23" value="${on?h[0]:9}" ${on?"":"disabled"} aria-label="${DAYLBL[d]} start hour">
+   <input type="number" class="hrEnd" data-day="${d}" min="1" max="24" value="${on?h[1]:21}" ${on?"":"disabled"} aria-label="${DAYLBL[d]} end hour"></div>`; };
+ v.innerHTML=`
+ <form class="card" id="clForm"><h3>${e?"✏️ Edit cleaner":"➕ Add cleaner"}</h3>
+  <div class="formGrid">
+   <div class="field"><label class="f">Name *</label><input id="clName" required value="${esc(e?e.name:"")}"></div>
+   <div class="field"><label class="f">Phone (WhatsApp)</label><input id="clPhone" inputmode="tel" value="${esc(e?e.phone:"")}" placeholder="9123 4567"></div>
+   <div class="field"><label class="f">Skills</label><input id="clSkills" value="${esc(e?e.skills:"")}" placeholder="Deep clean, ironing…"></div>
+   <div class="field"><label class="f">Status</label><label class="switch">
+     <input type="checkbox" id="clActive" ${!e||e.active?"checked":""}> Active</label></div>
+  </div>
+  <div class="field" style="margin-top:16px"><label class="f">Working hours (start / end hour, 24h) — tick days worked</label>
+   ${["mon","tue","wed","thu","fri","sat","sun"].map(hourRow).join("")}
+   <div class="small muted">Tip: Mon–Sat 9–21 with Sunday off is the usual pattern.</div></div>
+  <div class="field" style="margin-top:12px"><label class="f">Notes</label>
+   <textarea id="clNotes">${esc(e?e.notes:"")}</textarea></div>
+  <div class="row" style="margin-top:14px"><button class="btn" id="clSave" type="submit">${e?"💾 Save":"➕ Add cleaner"}</button>
+   ${e?'<button class="btn ghost" type="button" id="clCancel">Cancel edit</button>':""}</div></form>
+
+ <div class="card"><h3>👥 Team (${S.cleaners.length})</h3>
+  ${S.cleaners.length?S.cleaners.map(c=>{
+    const jobs=S.bc.filter(x=>x.cleaner_id===c.id).length;
+    const hrs=["mon","tue","wed","thu","fri","sat","sun"].filter(d=>c.hours&&c.hours[d])
+      .map(d=>DAYLBL[d].slice(0,3)+" "+c.hours[d][0]+"–"+c.hours[d][1]).join(" · ")||"No hours set";
+    return `<div class="job"><div class="spread"><b style="font-size:16px">${esc(c.name)}</b>
+     <span>${c.active?'<span class="badge b-completed">active</span>':'<span class="badge b-cancelled">inactive</span>'}</span></div>
+     <div class="meta">📱 ${esc(c.phone||"—")} · ${jobs} assigned jobs<br>🕘 ${esc(hrs)}
+     ${c.skills?"<br>🛠 "+esc(c.skills):""}${c.notes?"<br>📝 "+esc(c.notes):""}</div>
+     <div class="row" style="margin-top:10px">
+      ${c.phone?`<a class="btn wa small" target="_blank" rel="noopener" href="${waLink(c.phone,"Hi "+c.name+", this is A.W. CleanPro.")}">💬 WhatsApp</a>`:""}
+      <button class="btn ghost small" data-edit-cleaner="${c.id}">✏️ Edit</button>
+      <button class="btn ${c.active?"danger":""} small" data-toggle-cleaner="${c.id}">${c.active?"Deactivate":"Activate"}</button>
+     </div></div>`; }).join(""):'<div class="empty">No cleaners yet</div>'}</div>
+
+ <div class="card"><h3>🏖 Cleaner leave</h3>
+  <form id="leaveForm"><div class="formGrid">
+   <div class="field"><label class="f">Cleaner</label><select id="lvCleaner">
+    ${S.cleaners.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join("")}</select></div>
+   <div class="field"><label class="f">From</label><input type="date" id="lvFrom" required value="${todayStr()}"></div>
+   <div class="field"><label class="f">To</label><input type="date" id="lvTo" required value="${todayStr()}"></div>
+   <div class="field"><label class="f">Reason</label><input id="lvReason" placeholder="Annual leave, MC…"></div>
+  </div><button class="btn" style="margin-top:14px" id="lvSave" type="submit">➕ Add leave</button></form>
+  <div style="margin-top:16px">${S.leave.length?S.leave.map(l=>`<div class="job">
+    <div class="spread"><b>${esc(cleanerName(l.cleaner_id))}</b>
+    <button class="btn danger small" data-del-leave="${l.id}">Delete</button></div>
+    <div class="meta">${fmtDate(l.date_from)} → ${fmtDate(l.date_to)}${l.reason?" · "+esc(l.reason):""}</div></div>`).join("")
+   :'<div class="empty">No leave recorded</div>'}</div></div>`;
+ v.querySelectorAll(".hrOn").forEach(cb=>cb.onchange=()=>{
+   v.querySelectorAll(`[data-day="${cb.dataset.day}"].hrStart,[data-day="${cb.dataset.day}"].hrEnd`)
+     .forEach(i=>i.disabled=!cb.checked); });
+ const cc=$("#clCancel"); if(cc) cc.onclick=()=>{ S.editCleaner=null; render(); };
+ $("#clForm").addEventListener("submit",async ev=>{
+  ev.preventDefault(); const btn=$("#clSave"); busy(btn,true);
+  const hrs={}; let bad="";
+  ["mon","tue","wed","thu","fri","sat","sun"].forEach(d=>{
+   const on=v.querySelector(`.hrOn[data-day="${d}"]`).checked;
+   if(!on){ hrs[d]=null; return; }
+   const s=Number(v.querySelector(`.hrStart[data-day="${d}"]`).value);
+   const en=Number(v.querySelector(`.hrEnd[data-day="${d}"]`).value);
+   if(!(en>s)) bad=DAYLBL[d]+": end hour must be after start hour.";
+   hrs[d]=[s,en]; });
+  if(bad){ busy(btn,false); return toast(bad,true); }
+  const payload={name:$("#clName").value.trim(),phone:$("#clPhone").value.trim(),
+    skills:$("#clSkills").value.trim(),notes:$("#clNotes").value.trim(),
+    active:$("#clActive").checked,hours:hrs};
+  const {error}=e?await sb.from("cleaners").update(payload).eq("id",e.id)
+                 :await sb.from("cleaners").insert(payload);
+  if(error){ busy(btn,false); return toast(error.message,true); }
+  toast("Cleaner saved ✓"); S.editCleaner=null; await loadAll(); render();
+ });
+ v.querySelectorAll("[data-edit-cleaner]").forEach(b=>b.onclick=()=>{
+   S.editCleaner=S.cleaners.find(c=>c.id===b.dataset.editCleaner); render();
+   window.scrollTo({top:0,behavior:"smooth"}); });
+ v.querySelectorAll("[data-toggle-cleaner]").forEach(b=>b.onclick=async()=>{
+   const c=S.cleaners.find(x=>x.id===b.dataset.toggleCleaner);
+   if(c.active&&!confirm("Deactivate "+c.name+"? They will no longer be assignable.")) return;
+   const {error}=await sb.from("cleaners").update({active:!c.active}).eq("id",c.id);
+   if(error) return toast(error.message,true);
+   toast(c.name+(c.active?" deactivated":" activated")+" ✓"); await loadAll(); render(); });
+ $("#leaveForm").addEventListener("submit",async ev=>{
+  ev.preventDefault(); const btn=$("#lvSave"); busy(btn,true);
+  const from=$("#lvFrom").value,to=$("#lvTo").value;
+  if(to<from){ busy(btn,false); return toast("Leave end is before start.",true); }
+  const {error}=await sb.from("cleaner_leave").insert({cleaner_id:$("#lvCleaner").value,
+    date_from:from,date_to:to,reason:$("#lvReason").value.trim()});
+  if(error){ busy(btn,false); return toast(error.message,true); }
+  toast("Leave added ✓"); await loadAll(); render();
+ });
+ v.querySelectorAll("[data-del-leave]").forEach(b=>b.onclick=async()=>{
+   if(!confirm("Delete this leave record?")) return;
+   const {error}=await sb.from("cleaner_leave").delete().eq("id",b.dataset.delLeave);
+   if(error) return toast(error.message,true);
+   toast("Leave deleted ✓"); await loadAll(); render(); });
+}
+
+/* ================= CUSTOMERS ================= */
+function renderCustomers(v){
+ $("#pageSub").textContent="Loyalty is counted from completed cleans";
+ const stats=customerStats().sort((a,b)=>b.attended-a.attended||b.spent-a.spent);
+ const q=S.custSearch.toLowerCase();
+ const list=stats.filter(s=>!q||JSON.stringify([s.cust.name,s.cust.mobile,s.cust.address,s.cust.postal])
+   .toLowerCase().includes(q));
+ v.innerHTML=`<div class="card"><div class="spread"><h3 style="margin:0">💎 Customers (${list.length})</h3>
+  <span class="small muted">New &lt;5 · Regular 5+ · ⭐ Loyal 10+ · 👑 VIP 20+</span></div>
+  <div class="field" style="margin:14px 0"><input id="custSearch" placeholder="🔎 Search name, mobile, address, postal…"
+   value="${esc(S.custSearch)}"></div>
+  ${list.length?`<div class="tableWrap"><table><thead><tr><th>Customer</th><th>Attended</th><th>Booked</th>
+   <th>Cancelled</th><th>Addresses</th><th>Spent</th><th></th></tr></thead><tbody>
+   ${list.map(s=>`<tr><td><b>${esc(s.cust.name)}</b> ${loyalBadge(s.attended)}<br>
+     <span class="muted small">${esc(s.cust.mobile)}<br>${esc([s.cust.address,s.cust.postal].filter(Boolean).join(" · "))}</span></td>
+    <td><b>${s.attended}</b></td><td>${s.booked}</td><td>${s.cancelled}</td>
+    <td>${Math.max(s.addrs.size,s.cust.address?1:0)}</td><td>${money(s.spent)}</td>
+    <td>${s.cust.mobile?`<a class="btn wa small" target="_blank" rel="noopener"
+      href="${waLink(s.cust.mobile,"Hi "+s.cust.name+", this is A.W. CleanPro. Thank you for your support!")}">💬</a>`:""}</td></tr>`).join("")}
+   </tbody></table></div>`:'<div class="empty">No customers yet — they appear when you add a booking.</div>'}</div>`;
+ $("#custSearch").oninput=e=>{ S.custSearch=e.target.value; const pos=e.target.selectionStart;
+   render(); const n=$("#custSearch"); n.focus(); n.setSelectionRange(pos,pos); };
+}
+
+/* ================= FINANCE ================= */
+function renderFinance(v){
+ $("#pageSub").textContent="Revenue counts completed jobs; pipeline is confirmed upcoming";
+ const today=todayStr(), month=today.slice(0,7);
+ const dow=(parseDate(today).getDay()+6)%7, weekStart=addDays(today,-dow);
+ const done=S.bookings.filter(b=>b.status==="completed");
+ const sum=rows=>rows.reduce((s,b)=>s+Number(b.price||0),0);
+ const revToday=sum(done.filter(b=>b.booking_date===today));
+ const revWeek=sum(done.filter(b=>b.booking_date>=weekStart&&b.booking_date<=today));
+ const revMonth=sum(done.filter(b=>b.booking_date.startsWith(month)));
+ const pipeline=sum(S.bookings.filter(b=>b.status==="confirmed"&&b.booking_date>=today));
+ const byService={},byCleaner={};
+ done.filter(b=>b.booking_date.startsWith(month)).forEach(b=>{
+  byService[b.service]=(byService[b.service]||0)+Number(b.price||0);
+  const ids=assignedIds(b.id);
+  if(ids.length) ids.forEach(id=>byCleaner[id]=(byCleaner[id]||0)+Number(b.price||0)/ids.length); });
+ const svcRows=Object.entries(byService).sort((a,b)=>b[1]-a[1]);
+ const clRows=Object.entries(byCleaner).sort((a,b)=>b[1]-a[1]);
+ const maxSvc=Math.max(...svcRows.map(r=>r[1]),1), maxCl=Math.max(...clRows.map(r=>r[1]),1);
+ const top=customerStats().filter(s=>s.attended>0).sort((a,b)=>b.attended-a.attended||b.spent-a.spent).slice(0,8);
+ const bk=backupInfo();
+ v.innerHTML=`
+ ${!bk.recent?`<div class="alert">💾 <b>Backup reminder:</b> ${bk.last?"last backup was "+bk.daysSince+" days ago":"no backup recorded yet"}.
+   Download one in <a href="#" id="finSettings">Settings</a> before month-end records are purged.</div>`:""}
+ <div class="grid kpis">
+  <div class="card kpi"><div class="label">Today</div><div class="big">${money(revToday)}</div></div>
+  <div class="card kpi"><div class="label">This week</div><div class="big">${money(revWeek)}</div>
+   <div class="hint">from ${fmtDate(weekStart)}</div></div>
+  <div class="card kpi"><div class="label">This month</div><div class="big">${money(revMonth)}</div>
+   <div class="hint">${done.filter(b=>b.booking_date.startsWith(month)).length} completed jobs</div></div>
+  <div class="card kpi"><div class="label">Confirmed pipeline</div><div class="big">${money(pipeline)}</div>
+   <div class="hint">upcoming confirmed jobs</div></div>
+ </div>
+ <div class="grid cols2">
+  <div class="card"><h3>🧾 Revenue by service (this month)</h3>
+   ${svcRows.length?svcRows.map(([s,n])=>`<div class="barRow">
+     <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(s)}</span>
+     <div class="barTrack"><div class="barFill" style="width:${Math.round(n/maxSvc*100)}%"></div></div>
+     <span>${money(n)}</span></div>`).join(""):'<div class="empty">No completed jobs this month</div>'}</div>
+  <div class="card"><h3>🧹 Revenue by cleaner (this month, split equally)</h3>
+   ${clRows.length?clRows.map(([id,n])=>`<div class="barRow"><span>${esc(cleanerName(id))}</span>
+     <div class="barTrack"><div class="barFill" style="width:${Math.round(n/maxCl*100)}%"></div></div>
+     <span>${money(n)}</span></div>`).join(""):'<div class="empty">No completed jobs this month</div>'}</div>
+ </div>
+ <div class="grid cols2">
+  <div class="card"><h3>⭐ Top loyal customers</h3>
+   ${top.length?`<div class="tableWrap"><table><thead><tr><th>Customer</th><th>Cleans</th><th>Spent</th></tr></thead>
+    <tbody>${top.map(s=>`<tr><td><b>${esc(s.cust.name)}</b> ${loyalBadge(s.attended)}</td>
+     <td>${s.attended}</td><td>${money(s.spent)}</td></tr>`).join("")}</tbody></table></div>`
+    :'<div class="empty">No completed jobs yet</div>'}</div>
+  <div class="card"><h3>📥 Monthly report</h3>
+   <div class="field"><label class="f">Month</label><input type="month" id="finMonth" value="${S.finMonth}"></div>
+   <p class="muted small">Downloads every booking that month (all statuses) as an Excel CSV — opens directly in Excel / Google Sheets.</p>
+   <button class="btn" id="finDownload">⬇ Download Excel CSV</button>
+   ${S.summaries.length?`<h3 style="margin-top:22px">🗄 Archived monthly summaries</h3>
+    <div class="tableWrap"><table><thead><tr><th>Month</th><th>Revenue</th><th>Jobs</th></tr></thead><tbody>
+    ${S.summaries.map(s=>`<tr><td>${esc(String(s.month).slice(0,7))}</td><td>${money(s.revenue)}</td><td>${s.jobs}</td></tr>`).join("")}
+    </tbody></table></div>`:""}
+  </div>
+ </div>`;
+ const fs=$("#finSettings"); if(fs) fs.onclick=e=>{ e.preventDefault(); go("settings"); };
+ $("#finMonth").onchange=e=>{ S.finMonth=e.target.value||month; };
+ $("#finDownload").onclick=()=>{
+  const rows=S.bookings.filter(b=>b.booking_date.startsWith(S.finMonth))
+    .sort((a,b)=>(a.booking_date+a.start_time).localeCompare(b.booking_date+b.start_time));
+  if(!rows.length) return toast("No bookings in "+S.finMonth,true);
+  const csv=toCSV([["Date","Start","End","Customer","Mobile","Service","Plan","Cleaners","Address","Postal","Price (S$)","Status","Notes"],
+   ...rows.map(b=>{ const c=customerOf(b); return [b.booking_date,b.start_time.slice(0,5),b.end_time.slice(0,5),
+     c.name,c.mobile,b.service,b.plan,assignedIds(b.id).map(cleanerName).join("; "),
+     b.address,b.postal,Number(b.price||0).toFixed(2),b.status,b.notes]; })]);
+  download("cleanpro-report-"+S.finMonth+".csv",csv);
+  toast("Report downloaded ✓ ("+rows.length+" rows)");
+ };
+}
+
+/* ================= ACCOUNTS (super admin) ================= */
+async function manageUser(payload){
+ const {data:{session}}=await sb.auth.getSession();
+ if(!session) throw new Error("Session expired — sign in again.");
+ const res=await fetch(SUPABASE_URL+"/functions/v1/cleanpro-manage-user",{
+  method:"POST",
+  headers:{"Content-Type":"application/json","Authorization":"Bearer "+session.access_token,"apikey":SUPABASE_ANON},
+  body:JSON.stringify(payload)});
+ const body=await res.json().catch(()=>({}));
+ if(!res.ok) throw new Error(body.error||("Request failed ("+res.status+")"));
+ return body;
+}
+function renderAccounts(v){
+ $("#pageSub").textContent="Super Admin only — logins for admins and cleaners";
+ v.innerHTML=`
+ <form class="card" id="accForm"><h3>➕ Create account</h3>
+  <div class="formGrid">
+   <div class="field"><label class="f">Username *</label><input id="accUser" required autocapitalize="none" placeholder="e.g. siti"></div>
+   <div class="field"><label class="f">Display name</label><input id="accName" placeholder="Full name"></div>
+   <div class="field"><label class="f">Role</label><select id="accRole">
+     <option value="cleaner">Cleaner</option><option value="admin">Admin</option></select></div>
+   <div class="field"><label class="f">Link to cleaner record</label><select id="accCleaner">
+     <option value="">— none —</option>
+     ${S.cleaners.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join("")}</select></div>
+   <div class="field"><label class="f">Temporary password * (min 8)</label>
+     <input id="accPass" required placeholder="They must change it at first login"></div>
+  </div>
+  <p class="muted small">Cleaner accounts only see their own schedule. Link a cleaner record so their jobs appear.</p>
+  <button class="btn" id="accCreate" type="submit">🔑 Create account</button></form>
+ <div class="card"><h3>🔑 Accounts (${S.profiles.length})</h3>
+  ${S.profiles.length?S.profiles.map(p=>`<div class="job">
+    <div class="spread"><b>${esc(p.name||p.username)}</b>
+     <span><span class="badge b-teal">${esc(p.role.replace("_"," "))}</span>
+     ${p.active?'<span class="badge b-completed">active</span>':'<span class="badge b-cancelled">deactivated</span>'}
+     ${p.must_change?'<span class="badge b-gold">temp password</span>':""}</span></div>
+    <div class="meta">@${esc(p.username)}${p.cleaner_id?" · linked cleaner: "+esc(cleanerName(p.cleaner_id)):""}</div>
+    ${p.id!==S.user.id?`<div class="row" style="margin-top:10px">
+      <button class="btn ghost small" data-reset="${p.id}" data-name="${esc(p.username)}">↻ Reset password</button>
+      <button class="btn ${p.active?"danger":""} small" data-toggle-acc="${p.id}" data-active="${p.active}">
+       ${p.active?"Deactivate":"Activate"}</button></div>`
+     :'<div class="meta">This is you.</div>'}
+   </div>`).join(""):'<div class="empty">No accounts found</div>'}</div>`;
+ $("#accForm").addEventListener("submit",async ev=>{
+  ev.preventDefault(); const btn=$("#accCreate"); busy(btn,true);
+  try{
+   await manageUser({action:"create",username:$("#accUser").value.trim().toLowerCase(),
+     name:$("#accName").value.trim(),role:$("#accRole").value,
+     cleaner_id:$("#accCleaner").value||null,password:$("#accPass").value});
+   toast("Account created ✓ Share the temp password securely.");
+   await loadAll(); render();
+  }catch(err){ toast(err.message,true); busy(btn,false); }
+ });
+ v.querySelectorAll("[data-reset]").forEach(b=>b.onclick=async()=>{
+  const pw=prompt("New temporary password for @"+b.dataset.name+" (min 8 chars):");
+  if(!pw) return; if(pw.length<8) return toast("Password must be at least 8 characters.",true);
+  busy(b,true);
+  try{ await manageUser({action:"reset",user_id:b.dataset.reset,password:pw});
+    toast("Password reset ✓ They must change it at next login."); await loadAll(); render();
+  }catch(err){ toast(err.message,true); busy(b,false); }
+ });
+ v.querySelectorAll("[data-toggle-acc]").forEach(b=>b.onclick=async()=>{
+  const active=b.dataset.active==="true";
+  if(active&&!confirm("Deactivate this account? They will be signed out and blocked.")) return;
+  busy(b,true);
+  try{ await manageUser({action:active?"deactivate":"activate",user_id:b.dataset.toggleAcc});
+    toast(active?"Account deactivated ✓":"Account activated ✓"); await loadAll(); render();
+  }catch(err){ toast(err.message,true); busy(b,false); }
+ });
+}
+
+/* ================= SETTINGS / BACKUP ================= */
+function renderSettings(v){
+ $("#pageSub").textContent="Backup, retention and storage";
+ const cutoff=retentionCutoff(), bk=backupInfo();
+ const old=S.bookings.filter(b=>b.booking_date<cutoff&&["completed","cancelled"].includes(b.status));
+ const oldest=S.bookings.length?S.bookings.reduce((m,b)=>b.booking_date<m?b.booking_date:m,"9999-12-31"):null;
+ let purgeIn=null;
+ if(oldest){ const d=parseDate(oldest); d.setMonth(d.getMonth()+6);
+   purgeIn=Math.ceil((d-parseDate(todayStr()))/86400000); }
+ v.innerHTML=`
+ <div class="grid kpis">
+  <div class="card kpi"><div class="label">🗑 Retention cutoff</div><div class="big" style="font-size:24px">${fmtDate(cutoff)}</div>
+   <div class="hint">Completed/cancelled jobs before this are 6+ months old (${old.length} records)</div></div>
+  <div class="card kpi"><div class="label">⏳ Deletion countdown</div>
+   <div class="big">${purgeIn===null?"—":purgeIn<=0?"Due":purgeIn+"d"}</div>
+   <div class="hint">${oldest?"Oldest record "+fmtDate(oldest):"No records yet"}</div></div>
+  <div class="card kpi" style="border-top-color:${bk.recent?"var(--teal)":"var(--amber)"}">
+   <div class="label">💾 Last backup</div><div class="big" style="font-size:24px">
+   ${bk.last?bk.last.toLocaleDateString("en-SG",{day:"numeric",month:"short",year:"numeric"}):"Never"}</div>
+   <div class="hint">${bk.last?bk.daysSince+" days ago · next due in "+bk.dueIn+"d":"Download a backup below"}</div></div>
+ </div>
+ <div class="card"><h3>💾 Download full backup</h3>
+  <p class="muted">Downloads three Excel CSV files — bookings, customers and cleaners — then records the backup.
+   Keep them somewhere safe (e.g. Google Drive). Your browser may ask to allow multiple downloads.</p>
+  <button class="btn" id="bkDownload">⬇ Download backup (3 CSVs)</button>
+  ${S.backups.length?`<div class="small muted" style="margin-top:14px">Recent backups: ${
+    S.backups.slice(0,5).map(b=>new Date(b.created_at).toLocaleString("en-SG")).join(" · ")}</div>`:""}
+ </div>
+ <div class="card"><h3>🗑 Retention clean-up (6 months)</h3>
+  <div class="alert ${bk.recent?"teal":""}">${bk.recent
+    ?"✅ A backup was taken within the last 30 days, so clean-up is unlocked."
+    :"⏸ <b>Deletion paused:</b> no backup in the last 30 days. Download a backup first — old records are never deleted without a recent backup."}</div>
+  <p class="muted">Deletes <b>${old.length}</b> completed/cancelled bookings older than ${fmtDate(cutoff)}.
+   Monthly revenue totals are archived first so Finance history is kept. Customers and cleaners are never deleted.
+   Confirmed (upcoming) bookings are never touched.</p>
+  <button class="btn danger" id="purgeBtn" ${bk.recent&&old.length?"":"disabled"}>
+   🗑 Delete ${old.length} old records</button>
+ </div>
+ <div class="card"><h3>🗄 Storage note</h3>
+  <p class="muted" style="line-height:1.7">Data lives in your Supabase project (Singapore region). The free tier includes
+   500 MB database storage — text records like bookings use very little (thousands of jobs ≈ a few MB), so storage is
+   not a near-term concern. The bigger free-tier catch: a free Supabase project <b>pauses after ~7 days with no activity</b>
+   and must be restored from the Supabase dashboard. Daily use of this dashboard keeps it awake.
+   This app stores no photos, which keeps it light.</p></div>`;
+ $("#bkDownload").onclick=async()=>{
+  const btn=$("#bkDownload"); busy(btn,true);
+  try{
+   const stamp=todayStr();
+   download("cleanpro-backup-bookings-"+stamp+".csv",toCSV(
+    [["Date","Start","End","Customer","Mobile","Service","Plan","Cleaners","Needed","Buffer","Address","Postal","Price","Status","Notes","Series"],
+     ...S.bookings.map(b=>{const c=customerOf(b);return [b.booking_date,b.start_time,b.end_time,c.name,c.mobile,
+       b.service,b.plan,assignedIds(b.id).map(cleanerName).join("; "),b.cleaners_needed,b.buffer_min,
+       b.address,b.postal,b.price,b.status,b.notes,b.series_id||""];})]));
+   download("cleanpro-backup-customers-"+stamp+".csv",toCSV(
+    [["Name","Mobile","Address","Postal","Notes"],
+     ...S.customers.map(c=>[c.name,c.mobile,c.address,c.postal,c.notes])]));
+   download("cleanpro-backup-cleaners-"+stamp+".csv",toCSV(
+    [["Name","Phone","Active","Hours","Skills","Notes"],
+     ...S.cleaners.map(c=>[c.name,c.phone,c.active,JSON.stringify(c.hours),c.skills,c.notes])]));
+   const {error}=await sb.from("backup_log").insert({actor:S.user.id,kind:"csv_backup"});
+   if(error) throw error;
+   toast("Backup downloaded & recorded ✓"); await loadAll(); render();
+  }catch(err){ toast(err.message,true); busy(btn,false); }
+ };
+ const purge=$("#purgeBtn");
+ if(purge) purge.onclick=async()=>{
+  if(!confirm("Permanently delete "+old.length+" completed/cancelled bookings before "+fmtDate(cutoff)+"?\nMonthly totals will be archived first. This cannot be undone."))
+    return;
+  if(!confirm("Are you sure? Make sure your backup CSVs downloaded correctly.")) return;
+  busy(purge,true);
+  try{
+   // archive monthly totals for completed jobs being purged
+   const byMonth={};
+   old.filter(b=>b.status==="completed").forEach(b=>{ const m=b.booking_date.slice(0,7)+"-01";
+     byMonth[m]=byMonth[m]||{revenue:0,jobs:0};
+     byMonth[m].revenue+=Number(b.price||0); byMonth[m].jobs++; });
+   for(const [m,agg] of Object.entries(byMonth)){
+     const existing=S.summaries.find(s=>String(s.month).slice(0,10)===m);
+     const {error}=await sb.from("monthly_summary").upsert({month:m,
+       revenue:Number(existing?existing.revenue:0)+agg.revenue,
+       jobs:Number(existing?existing.jobs:0)+agg.jobs,updated_at:new Date().toISOString()});
+     if(error) throw error;
+   }
+   const {error}=await sb.from("bookings").delete()
+     .lt("booking_date",cutoff).in("status",["completed","cancelled"]);
+   if(error) throw error;
+   toast("🗑 "+old.length+" old records deleted; monthly totals archived ✓");
+   await loadAll(); render();
+  }catch(err){ toast(err.message,true); busy(purge,false); }
+ };
+}
+
+/* ================= init ================= */
+(async()=>{
+ const {data:{session}}=await sb.auth.getSession();
+ if(session&&session.user) await enterApp(session.user);
+})();
+</script>
+</body>
+</html>

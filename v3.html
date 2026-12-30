@@ -164,7 +164,7 @@ footer{background:#071f45;color:#cfe2f5;padding:70px 0 34px}footer h2{color:#fff
 <div><label for="bkPlan" data-i18n="plan">Plan</label><select id="bkPlan"></select></div>
 <div class="full"><label for="bkOption" data-i18n="option">Option</label><select id="bkOption"></select></div>
 <div><label for="bkDate" data-i18n="date">Preferred date</label><input type="date" id="bkDate"></div>
-<div><label for="bkTime" data-i18n="time">Preferred time</label><input type="time" id="bkTime" min="09:00" max="21:00"></div>
+<div><label for="bkTime" data-i18n="time">Preferred time</label><select id="bkTime"><option value="">Select date first</option></select><small id="availNote" style="display:block;margin-top:6px;color:#64748b"></small></div>
 <div><label for="bkName" data-i18n="name">Your name</label><input id="bkName" autocomplete="name"></div>
 <div><label for="bkMobile" data-i18n="mobile">Mobile number</label><input id="bkMobile" inputmode="tel" autocomplete="tel" placeholder="8-digit Singapore number"></div>
 <div class="full"><label for="bkAddress" data-i18n="address">Address</label><input id="bkAddress" autocomplete="street-address"></div>
@@ -345,4 +345,24 @@ document.querySelectorAll(".lang button").forEach(function(b){
  b.addEventListener("click",function(){setLang(b.dataset.lang)})});
 
 renderCards();renderTabs();renderPanel();syncSelects();
-</script></body></html>
+</script>
+<script>
+(function(){
+ var SB="https://ljougxohutbeliflinzk.supabase.co",ANON="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imxqb3VneG9odXRiZWxpZmxpbnprIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5Nzk2MzQsImV4cCI6MjExMTU1NTYzNH0.m1iLUVy-3JXssfXR_Qdcp2QVx8bAQBdVCMMddjgnCfQ";
+ function dur(){var o=document.querySelector('#bkOption option:checked');var m=o?o.textContent.match(/(\d+)\s*hours?/i):null;return m?parseInt(m[1])*60:180;}
+ window.loadAvailability=async function(){
+  var d=document.getElementById('bkDate').value,sel=document.getElementById('bkTime'),note=document.getElementById('availNote');
+  if(!d){sel.innerHTML='<option value="">Select date first</option>';return;}
+  sel.innerHTML='<option value="">Checking availability…</option>';note.textContent='';
+  try{
+   var r=await fetch(SB+'/rest/v1/rpc/get_availability',{method:'POST',headers:{'apikey':ANON,'Authorization':'Bearer '+ANON,'Content-Type':'application/json','Accept-Profile':'cleanpro','Content-Profile':'cleanpro'},body:JSON.stringify({p_date:d,p_duration_min:dur(),p_needed:1,p_buffer:30})});
+   if(!r.ok)throw new Error(r.status);
+   var rows=await r.json();
+   sel.innerHTML='<option value="">Choose available time</option>'+rows.map(function(x){var t=x.slot_time.slice(0,5);return '<option value="'+t+'"'+(x.available?'':' disabled')+'>'+t+(x.available?'':' — Fully booked')+'</option>';}).join('');
+   note.textContent='Times shown live. Fully booked times are blocked when no cleaner is available. Final confirmation via WhatsApp.';
+  }catch(e){sel.innerHTML='<option value="">Availability unavailable — WhatsApp us</option>';note.textContent='Could not check live availability. Please WhatsApp us to confirm.';}
+ };
+ document.addEventListener('change',function(e){if(['bkDate','bkOption','bkPlan','bkService'].includes(e.target.id))loadAvailability();});
+})();
+</script>
+</body></html>
