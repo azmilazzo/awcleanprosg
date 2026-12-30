@@ -184,37 +184,39 @@ footer{background:#071f45;color:#cfe2f5;padding:70px 0 34px}footer h2{color:#fff
 
 <script>
 var DATA={
-home:{name:"Home Cleaning",icon:"🏠",cls:"v-home",from:"From $17/hr",desc:"Regular, one-time, spring and move in/out cleaning for HDB, condo and landed homes.",
- included:["Living areas, bedrooms and bathrooms","Kitchen surfaces and floors","Dusting, vacuuming and mopping"],excluded:["Specialist items priced separately","Equipment supplied by homeowner for regular cleaning"],
+home:{name:"Home Cleaning",icon:"🏠",cls:"v-home",from:"From $17/hr",desc:"Regular weekly cleaning (min. 1-month contract), one-time, spring and move in/out cleaning for HDB, condo and landed homes.",
+ included:["Living areas, bedrooms and bathrooms","Kitchen surfaces and floors","Dusting, vacuuming and mopping"],excluded:["Specialist items priced separately","Equipment supplied by homeowner for regular cleaning; cleaning chemicals provided"],
  plans:[
-  {id:"regular",name:"Regular cleaning — $17/hr",options:[["3 hours",51],["4 hours",68],["5 hours",85],["6 hours",102]]},
-  {id:"onetime",name:"One-time cleaning — $25/hr",options:[["3 hours",75],["4 hours",100],["5 hours",125],["6 hours",150]]},
-  {id:"spring",name:"Spring cleaning",options:[["2-room HDB",220],["3-room HDB",280],["4-room HDB",340],["5-room HDB",400],["Executive / larger",460,"+"]]},
-  {id:"move",name:"Move in / out cleaning",options:[["2-room HDB",260],["3-room HDB",320],["4-room HDB",390],["5-room HDB",460],["Executive / larger",520,"+"]]}]},
-office:{name:"Office Cleaning",icon:"🏢",cls:"v-office",from:"From $280/month",desc:"Recurring office cleaning plans, one-time cleans and deep cleaning for workplaces.",
+  {id:"regular",name:"Regular weekly cleaning — $17/hr (min. 1-month contract, min. 3 hrs/visit)",options:[["3 hours, once a week",51],["4 hours, once a week",68],["5 hours, once a week",85],["6 hours, once a week",102]]},
+  {id:"onetime",name:"One-time general cleaning — $20/hr (min. 3 hours)",options:[["3 hours",60],["4 hours",80],["5 hours",100],["6 hours",120]]},
+  {id:"spring",name:"Spring cleaning",options:[["2/3-room HDB","From $300"],["4-room HDB","From $400"],["5-room HDB","From $450"],["Condo / landed spring cleaning","Site quotation"]]},
+  {id:"move",name:"Move in / out cleaning",options:[["2-room HDB","From $300"],["3-room HDB","From $350"],["4-room HDB","From $400"],["5-room HDB","From $450"]]}]},
+office:{name:"Office Cleaning",icon:"🏢",cls:"v-office",from:"From $280/month",desc:"Recurring office cleaning from $280/month (1× weekly, 4 visits/month), plus one-time and deep cleaning for workplaces.",
  included:["Workstations and meeting rooms","Pantry and washrooms","Floors, glass and waste"],excluded:["After-hours work by arrangement"],
  plans:[
-  {id:"monthly",name:"Monthly plans",options:[["Basic",280,"/month"],["Essential",520,"/month"],["Standard",1350,"/month"]]},
-  {id:"onetime",name:"One-time cleaning — $30/hr",options:[["2 hours",60],["3 hours",90],["4 hours",120],["6 hours",180]]},
-  {id:"deep",name:"Deep cleaning",options:[["Small office",450,"+"],["Medium office",750,"+"],["Large office",1200,"+"]]}]},
-retail:{name:"Retail Cleaning",icon:"🛍️",cls:"v-retail",from:"From $650/month",desc:"Monthly cleaning for retail outlets, showrooms and shop units.",
+  {id:"monthly",name:"Monthly plans",options:[["Basic — 1× weekly · 3 hrs","From $280/month"],["Essential — 2× weekly · 3 hrs","From $520/month"],["Standard (Daily Weekday) — 5× weekly · 3 hrs","From $1,350/month"],["Special — customized hours","Quotation"]]},
+  {id:"onetime",name:"One-time general cleaning",options:[["General cleaning, weekday, 4 hours",110],["General cleaning, Saturday, 4 hours",180],["General cleaning, Sunday, 4 hours",200]]},
+  {id:"deep",name:"Deep cleaning",options:[["Deep cleaning, up to 1,000 sqft","From $250"],["Deep cleaning, 1,001–2,500 sqft","From $450"],["Deep cleaning, large office","Site quotation"]]}]},
+retail:{name:"Retail Cleaning",icon:"🛍️",cls:"v-retail",from:"From $650/month",desc:"Monthly cleaning for retail outlets, showrooms and shop units — 6× weekly (≈26 visits/month), priced by outlet size.",
  included:["Shop floor and display areas","Fitting rooms and counters","Glass, mirrors and floors"],excluded:["High-access work by quotation"],
- plans:[{id:"monthly",name:"Monthly plans",options:[["Standard outlet",650,"/month"],["Large outlet",1250,"/month"]]}]},
-fnb:{name:"F&B Cleaning",icon:"🍽️",cls:"v-fnb",from:"From $1,350/month",desc:"Monthly cleaning for restaurants, cafes and food establishments.",
+ plans:[{id:"monthly",name:"Monthly plans — 6× weekly (≈26 visits/month)",options:[["Up to 800 sqft — 30–45 mins daily","From $650/month"],["801–1,500 sqft — 45–60 mins daily","From $800/month"],["1,501–2,500 sqft — 1–1.5 hrs daily","From $1,000/month"],["2,501–4,000 sqft — 1.5–2.5 hrs or multiple cleaners","From $1,500/month"],["4,001–5,000 sqft — 2 or more cleaners","From $3,400/month"],["Above 5,000 sqft — site assessment","Custom quotation"]]}]},
+fnb:{name:"F&B Cleaning",icon:"🍽️",cls:"v-fnb",from:"From $1,350/month",desc:"Monthly cleaning for restaurants, cafes and food establishments — daily (5× weekly, ≈22 visits/month), priced by establishment type.",
  included:["Dining areas and counters","Kitchen floors and surfaces","Washrooms and waste areas"],excluded:["Specialist degreasing by quotation"],
- plans:[{id:"monthly",name:"Monthly plans",options:[["Cafe / small F&B",1350,"/month"],["Restaurant / large F&B",2400,"/month"]]}]},
-postreno:{name:"Post-Renovation",icon:"🧱",cls:"v-post",from:"From $300",desc:"Dust and debris removal after renovation, for homes and commercial units.",
+ plans:[
+  {id:"monthly",name:"Monthly plans — daily (5× weekly, ≈22 visits/month)",options:[["Small food kiosk — 1.5 hrs",1350,"/month"],["Small café / bakery — 2 hrs",1750,"/month"],["Small restaurant — 2.5 hrs",2150,"/month"],["Medium restaurant — 3 hrs",2520,"/month"],["Large restaurant — 2 cleaners, 2–3 hrs each","From $3,360/month"],["Central kitchen — customized","Site quotation"]]},
+  {id:"onetime",name:"One-time / deep cleaning",options:[["Small café general cleaning","From $120"],["Small café/kiosk deep cleaning","$350–$550"],["Small restaurant deep cleaning","$600–$900"],["Medium restaurant deep cleaning","$900–$1,500"],["Large restaurant / central kitchen","From $1,800"],["Kitchen floor deep cleaning","From $250"],["Heavy kitchen degreasing","Site quotation"]]}]},
+postreno:{name:"Post-Renovation",icon:"🧱",cls:"v-post",from:"From $300",desc:"One-time post-renovation cleaning (ad-hoc / project basis) — dust and debris removal for homes and commercial units, priced by size.",
  included:["Fine dust removal on surfaces","Floors, windows and fittings","Kitchen and bathroom detailing"],excluded:["Paint / cement stain removal by quotation"],
  plans:[
-  {id:"home",name:"Residential",options:[["2-room",300],["3-room",380],["4-room",460],["5-room / larger",540]]},
-  {id:"commercial",name:"Commercial",options:[["Commercial unit",600,"+"]]}]},
+  {id:"home",name:"Residential",options:[["Up to 500 sqft",300],["501–750 sqft",350],["751–1,000 sqft",400],["1,001–1,300 sqft",450],["1,301–1,600 sqft",550],["1,601–2,000 sqft",730],["2,001–2,500 sqft",830],["2,501–3,000 sqft",1000],["3,001–3,500 sqft",1180],["3,501–4,000 sqft",1310],["4,001–4,500 sqft",1510],["4,501–5,000 sqft",1650],["Above 5,000 sqft","Site quotation"]]},
+  {id:"commercial",name:"Commercial",options:[["Up to 500 sqft","From $350"],["501–1,000 sqft","$450–$600"],["1,001–2,000 sqft","$600–$950"],["2,001–3,000 sqft","$950–$1,400"],["Above 3,000 sqft","Site quotation"]]}]},
 specialist:{name:"Specialist Cleaning",icon:"✨",cls:"v-spec",from:"By quotation",desc:"Carpet, sofa, mattress and other specialist cleaning, quoted per job.",
  included:["Carpet and rug cleaning","Sofa and upholstery","Mattress cleaning"],excluded:["Final price confirmed after assessment"],
  plans:[{id:"quote",name:"By quotation",options:[["Carpet cleaning",null],["Sofa cleaning",null],["Mattress cleaning",null],["Other specialist cleaning",null]]}]}
 };
 var state={service:"home",plan:"regular",option:0};
 function $(id){return document.getElementById(id)}
-function money(v,suffix){if(v===null||v===undefined)return"By quotation";return"$"+v.toLocaleString("en-SG")+(suffix||"")}
+function money(v,suffix){if(v===null||v===undefined)return"By quotation";if(typeof v==="string")return v;return"$"+v.toLocaleString("en-SG")+(suffix||"")}
 function svc(){return DATA[state.service]}
 function plan(){var p=svc().plans.filter(function(x){return x.id===state.plan})[0];return p||svc().plans[0]}
 function opt(){return plan().options[state.option]||plan().options[0]}
