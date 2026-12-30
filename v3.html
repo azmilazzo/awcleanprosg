@@ -188,6 +188,7 @@ textarea{min-height:84px;resize:vertical}
 <div><label for="bkService" data-i18n="service">Service</label><select id="bkService"></select></div>
 <div><label for="bkPlan" data-i18n="plan">Plan</label><select id="bkPlan"></select></div>
 <div class="full"><label for="bkOption" data-i18n="option">Option</label><select id="bkOption"></select></div>
+<div class="full"><label for="bkRemarks"><span data-i18n="remarks">Special Remarks</span> <span class="req" id="remarksReq" hidden>*</span></label><textarea id="bkRemarks" placeholder="Special requests / remarks e.g. moving items +$30, inside fridge +$20, inside oven +$25, balcony, pets at home, access instructions. Final price subject to confirmation."></textarea></div>
 <div><label for="bkDate" data-i18n="date">Preferred date</label><div class="date-wrap"><input id="bkDate" inputmode="numeric" autocomplete="off" placeholder="dd/mm/yyyy" maxlength="10" aria-describedby="dateHint"><button type="button" class="cal-btn" id="calBtn" aria-label="Open calendar">📅</button><div class="calendar" id="calendar" hidden></div></div><small class="hint" id="dateHint">dd/mm/yyyy · Monday to Saturday · within 1 month</small></div>
 <div><label for="bkBuffer" data-i18n="buffer">Buffer time</label><select id="bkBuffer"><option value="0">0 mins</option><option value="30" selected>30 mins (default)</option><option value="60">60 mins</option></select><small class="hint" data-i18n="buffer_hint">Travel / turnaround time blocked around your booking.</small></div>
 <div class="full"><label data-i18n="time">Preferred time</label><input type="hidden" id="bkTime"><div class="slots" id="bkSlots" role="group" aria-label="Available time slots"></div><small class="hint" id="availNote">Select a date first.</small></div>
@@ -196,7 +197,6 @@ textarea{min-height:84px;resize:vertical}
 <div class="full"><label for="bkAddress" data-i18n="address">Address</label><input id="bkAddress" autocomplete="street-address"></div>
 <div><label for="bkPostal" data-i18n="postal">Postal code</label><input id="bkPostal" inputmode="numeric" maxlength="6"></div>
 <div></div>
-<div class="full"><label for="bkRemarks"><span data-i18n="remarks">Special Remarks</span> <span class="req" id="remarksReq" hidden>*</span></label><textarea id="bkRemarks" placeholder="Special requests / remarks e.g. moving items +$30, inside fridge +$20, inside oven +$25, balcony, pets at home, access instructions. Final price subject to confirmation."></textarea><small class="hint" id="remarksHint">Special requests / remarks e.g. moving items +$30, inside fridge +$20, inside oven +$25, balcony, pets at home, access instructions. Final price subject to confirmation.</small></div>
 </div>
 <div class="summary" id="bkSummary"></div>
 <div class="err" id="bkErr"></div>
@@ -319,9 +319,6 @@ function syncSelects(){
  $("estPrice").textContent=money(opt()[1],opt()[2]);
  $("estDuration").textContent="Duration: "+fmtDuration(durationMin());
  $("remarksReq").hidden=!isSpecial();
- $("remarksHint").textContent=isSpecial()
-  ?"Required for Special / Outside Rate Card. Special requests / remarks e.g. moving items +$30, inside fridge +$20, inside oven +$25, balcony, pets at home, access instructions. Final price subject to confirmation."
-  :"Special requests / remarks e.g. moving items +$30, inside fridge +$20, inside oven +$25, balcony, pets at home, access instructions. Final price subject to confirmation.";
  $("bkRemarks").placeholder=isSpecial()
   ?"Describe your custom request (required). Special requests / remarks e.g. moving items +$30, inside fridge +$20, inside oven +$25, balcony, pets at home, access instructions. Final price subject to confirmation."
   :"Special requests / remarks e.g. moving items +$30, inside fridge +$20, inside oven +$25, balcony, pets at home, access instructions. Final price subject to confirmation.";
