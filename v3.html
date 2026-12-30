@@ -196,7 +196,7 @@ textarea{min-height:84px;resize:vertical}
 <div class="full"><label for="bkAddress" data-i18n="address">Address</label><input id="bkAddress" autocomplete="street-address"></div>
 <div><label for="bkPostal" data-i18n="postal">Postal code</label><input id="bkPostal" inputmode="numeric" maxlength="6"></div>
 <div></div>
-<div class="full"><label for="bkRemarks"><span data-i18n="remarks">Special Remarks</span> <span class="req" id="remarksReq" hidden>*</span></label><textarea id="bkRemarks" placeholder="Any special request, access instructions, pets, or areas to focus on…"></textarea><small class="hint" id="remarksHint">Optional — tell us anything we should know.</small></div>
+<div class="full"><label for="bkRemarks"><span data-i18n="remarks">Special Remarks</span> <span class="req" id="remarksReq" hidden>*</span></label><textarea id="bkRemarks" placeholder="Special requests / remarks e.g. moving items +$30, inside fridge +$20, inside oven +$25, balcony, pets at home, access instructions. Final price subject to confirmation."></textarea><small class="hint" id="remarksHint">Special requests / remarks e.g. moving items +$30, inside fridge +$20, inside oven +$25, balcony, pets at home, access instructions. Final price subject to confirmation.</small></div>
 </div>
 <div class="summary" id="bkSummary"></div>
 <div class="err" id="bkErr"></div>
@@ -320,11 +320,11 @@ function syncSelects(){
  $("estDuration").textContent="Duration: "+fmtDuration(durationMin());
  $("remarksReq").hidden=!isSpecial();
  $("remarksHint").textContent=isSpecial()
-  ?"Required for Special / Outside Rate Card - describe your custom request: what you need, size/area and preferred scope."
-  :"Optional - tell us anything we should know.";
+  ?"Required for Special / Outside Rate Card. Special requests / remarks e.g. moving items +$30, inside fridge +$20, inside oven +$25, balcony, pets at home, access instructions. Final price subject to confirmation."
+  :"Special requests / remarks e.g. moving items +$30, inside fridge +$20, inside oven +$25, balcony, pets at home, access instructions. Final price subject to confirmation.";
  $("bkRemarks").placeholder=isSpecial()
-  ?"Describe your custom request (required)..."
-  :"Any special request, access instructions, pets, or areas to focus on...";
+  ?"Describe your custom request (required). Special requests / remarks e.g. moving items +$30, inside fridge +$20, inside oven +$25, balcony, pets at home, access instructions. Final price subject to confirmation."
+  :"Special requests / remarks e.g. moving items +$30, inside fridge +$20, inside oven +$25, balcony, pets at home, access instructions. Final price subject to confirmation.";
  updateSummary();
  document.querySelectorAll("#priceTabs button").forEach(function(b){b.classList.toggle("active",b.dataset.service===state.service)});
  document.querySelectorAll(".rate").forEach(function(r){

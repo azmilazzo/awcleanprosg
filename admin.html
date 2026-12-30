@@ -908,7 +908,8 @@ function renderBookings(v){
       <input type="checkbox" class="bkCleaner" value="${c.id}" ${preAssigned.includes(c.id)?"checked":""}>${esc(c.name)}</label>`).join("")
     :'<span class="muted">No active cleaners — add them in Cleaners first.</span>'}</div></div>
    <div class="field" style="margin-top:14px"><label class="f" for="bkNotes">Special Remarks<span id="bkNotesReq" class="${casc.special?"":"hidden"}"> * (Required for Special / Outside Rate Card)</span></label>
-    <textarea id="bkNotes" placeholder="Special remarks, access, pets, priorities…" ${casc.special?"required":""}>${esc(e?e.notes:"")}</textarea></div>
+    <textarea id="bkNotes" placeholder="Special requests / remarks e.g. moving items +$30, inside fridge +$20, inside oven +$25, balcony, pets at home, access instructions. Final price subject to confirmation." ${casc.special?"required":""}>${esc(e?e.notes:"")}</textarea>
+    <div class="hint">Special requests / remarks e.g. moving items +$30, inside fridge +$20, inside oven +$25, balcony, pets at home, access instructions. Final price subject to confirmation.</div></div>
   <div class="availPanel"><label class="f">🕘 Time Slot Availability</label>
    <div id="bkAvailOut" class="small muted" aria-live="polite">Checking availability…</div>
    <div class="slotGrid" id="bkSlots" role="group" aria-label="Available time slots" aria-busy="true"></div>
