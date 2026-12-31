@@ -1016,7 +1016,7 @@ function renderBookings(v){
     const label=slotLabel(m),row=rows?rows[label]:null;
     const ok=state==="ready"&&!!(row&&row.available);
     const small=state==="loading"?"Checking…":state==="ready"
-     ?(ok?"Available"+(row.free_cleaners!=null?" · "+row.free_cleaners+" free":""):(!S.cleaners.some(c=>c.active)?"No cleaner":"Blocked"))
+     ?(ok?"Available":((row&&row.no_cleaners)||!S.cleaners.some(c=>c.active)?"No cleaner":"Blocked"))
      :state==="nodate"?"Select date":"Unavailable";
     return `<button type="button" class="slotBtn${label===sel&&(ok||state==="loading")?" selected":""}${state==="loading"?" loading":""}"
      data-slot="${label}" aria-pressed="${label===sel}" ${ok?"":"disabled"}>${fmtTime(label)}<small>${small}</small></button>`;
@@ -1046,7 +1046,7 @@ function renderBookings(v){
      if(error) throw error; return data||[]; };
     const rows={};
     (await rpc(durMin)).forEach(r=>rows[String(r.slot_time).slice(0,5)]=
-     {available:!!r.available,free_cleaners:r.free_cleaners});
+     {available:!!r.available,no_cleaners:!!r.no_cleaners});
     if(token!==availToken||!out.isConnected) return;
     if(!Object.keys(rows).some(k=>k.endsWith(":30"))){
      /* Older backend returns hourly starts only: derive :30 starts
@@ -1054,10 +1054,10 @@ function renderBookings(v){
         so a half-hour slot is never over-booked. */
      const ext={};
      (await rpc(durMin+30)).forEach(r=>ext[String(r.slot_time).slice(0,5)]=
-      {available:!!r.available,free_cleaners:r.free_cleaners});
+      {available:!!r.available,no_cleaners:!!r.no_cleaners});
      if(token!==availToken||!out.isConnected) return;
      slotStarts().forEach(m=>{ const label=slotLabel(m);
-      if(!(label in rows)) rows[label]=ext[slotLabel(m-30)]||{available:false,free_cleaners:0}; });
+      if(!(label in rows)) rows[label]=ext[slotLabel(m-30)]||{available:false,no_cleaners:!S.cleaners.some(c=>c.active)}; });
     }
     renderSlots("ready",rows);
     const open=slotStarts().filter(m=>rows[slotLabel(m)]&&rows[slotLabel(m)].available).length;

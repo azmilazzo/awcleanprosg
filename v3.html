@@ -557,10 +557,9 @@ renderCards();renderTabs();renderPanel();syncSelects();
   rpc(iso,dur,needed,buffer)
   .then(function(res){
    if(token!==reqToken)return null;
-   var avail={},freeMax=0,hasFree=false;
-   (res||[]).forEach(function(x){avail[String(x.slot_time).slice(0,5)]=!!x.available;
-    if(x.free_cleaners!=null){hasFree=true;freeMax=Math.max(freeMax,Number(x.free_cleaners)||0)}});
-   avail._noCleaners=hasFree&&freeMax===0;
+   var avail={};
+   (res||[]).forEach(function(x){avail[String(x.slot_time).slice(0,5)]=!!x.available});
+   avail._noCleaners=(res||[]).some(function(x){return !!x.no_cleaners});
    if(Object.keys(avail).some(function(k){return k.slice(3)==='30'}))return avail;
    /* Older backend returns hourly starts only: derive :30 starts
       conservatively with a duration+30 call (free for [hh:00, hh:00+dur+30]
