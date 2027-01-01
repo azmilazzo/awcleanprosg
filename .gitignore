@@ -1,0 +1,27 @@
+# Operating system
+.DS_Store
+Thumbs.db
+
+# Editors
+.vscode/
+.idea/
+*.swp
+*~
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Customer data and backups — never commit
+*backup*.csv
+*export*.csv
+customers*.csv
+bookings*.csv
+
+# Temporary files
+*.tmp
+*.log
+paths.bin
